@@ -40,6 +40,21 @@ test('admin chia nhóm, bật người, đặt lịch họp', async () => {
   await adm.adm.meet('Nhập khẩu', homNay + 'T10:00'); a = await adm.loadAdmin();
   assert.equal(a.TEAM['Nhập khẩu'].length, 5); assert.equal(a.H.rows[0].n, 5); assert.equal(a.H.rows[0].late, false); assert.equal(a.H.missing.length, 5);
 });
+test('database trống và admin chưa có nhóm: màn nào cũng phải vẽ được', async () => {
+  const R = await import('react'), { renderToString } = await import('react-dom/server'), E = await srv.ssrLoadModule('/src/MainLogic.jsx'), A = await srv.ssrLoadModule('/src/AdminLogic.jsx'), hong = [];
+  const ve = (C, p, o) => { try { assert.ok(renderToString(R.createElement(C, { demo: false, reload() {}, ...p })).length > 300); } catch (e) { hong.push(o + ': ' + e.message); } };
+  const thu = async (o) => {
+    const b = await api.load(), a = await adm.loadAdmin(); E.setData(b.data); A.setAdmin(a);
+    for (const theme of ['A', 'B', 'C']) {
+      for (const scr of ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'meet', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview']) ve(E.default, { init: { ...b.state, scr, theme } }, `${o} ${theme} ${scr}`);
+      for (const w of [1280, 390]) for (const startPage of ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more']) { globalThis.innerWidth = w; ve(A.default, { theme, startPage }, `${o} ${theme} admin ${w} ${startPage}`); }
+    }
+  };
+  me('sep'); await thu('có kỳ');
+  // như ngày đầu chưa chạy open_periods()
+  const cu = globalThis.__as; globalThis.__as = async (q, x) => (/from (cycles|surveys)/.test(q) ? [] : cu(q, x)); try { await thu('chưa có kỳ'); } finally { globalThis.__as = cu; }
+  assert.deepEqual(hong, []);
+});
 test('lần đầu hỏi kiểu, rồi đồng ý, rồi vào trang chủ', async () => {
   me('linh'); let b = await api.load(); assert.equal(b.state.scr, 'style'); await api.act.style('C'); b = await api.load(); assert.deepEqual([b.state.scr, b.state.theme], ['consent', 'C']);
   for (const n of ['linh', 'ha', 'dung', 'mai', 'quan']) { me(n); await api.act.agree(); }

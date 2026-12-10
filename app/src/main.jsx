@@ -16,6 +16,12 @@ const fetchAll = async () => {
   if (wantAdmin && b.admin) setAdmin(await loadAdmin());
   return b;
 };
+// Một màn lỗi thì báo và cho tải lại, thay vì để trang trống trơn.
+class Guard extends React.Component {
+  state = {};
+  static getDerivedStateFromError(e) { return { e }; }
+  render() { return this.state.e ? <div className="T B wait"><p>Màn này gặp lỗi. Chụp lại rồi gửi admin giúp nhé.<br />{this.state.e.message}</p><button className="p" onClick={() => location.reload()}>Tải lại</button></div> : this.props.children; }
+}
 function App() {
   const [boot, setBoot] = React.useState(null), [err, setErr] = React.useState('');
   const start = () => fetchAll().then((b) => { setBoot(b); setErr(''); }).catch((e) => setErr(e.message));
@@ -26,4 +32,4 @@ function App() {
   if (wantAdmin && boot.admin) return <Admin theme={boot.theme} demo={demo} reload={() => fetchAll().then(setBoot)} />;
   return <Employee key={boot.state.scr === 'login' ? 'out' : 'in'} init={boot.state} reload={start} demo={demo} />;
 }
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<Guard><App /></Guard>);

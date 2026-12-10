@@ -168,7 +168,7 @@ export default class Employee extends React.Component {
       ? block('good', { good: true, head: 'Ưu điểm của mình kỳ này', ph: 'Hỏi lại báo giá cao hơn lần trước, nhà cung cấp giảm về giá cũ', noneLabel: 'Kỳ này chưa có ưu điểm đáng kể', none: () => move(3) })
       : block('bad', { head: 'Nhược điểm của mình kỳ này', ph: 'Nộp hồ sơ thanh toán mà quên kiểm C/O', noneLabel: 'Kỳ này chưa có nhược điểm đáng kể', none: () => move(4) });
     const nextSelf = () => {
-      if (step === 1) return s.kept === null ? nudge('kept') : move(2);
+      if (step === 1) return s.kept === null && HAS_PROMISE ? nudge('kept') : move(2);
       if (step === 2) return gate('good', true, '', () => move(3));
       if (step === 3) return gate('bad', false, '', () => move(4));
       if (!pj.ok) return nudge('promise');
@@ -212,7 +212,7 @@ export default class Employee extends React.Component {
       lastPromise: LAST_PROMISE, lookName: LOOKS[T].name, keepLook: () => { this.run(() => act.style(T)); this.look(s, T); }, oldLook: () => s.picked ? this.goto('me', 'sb') : this.goto('consent', 'sf', { theme: T, picked: true }),
       looks: ['B', 'A', 'C'].map((k) => ({ ...LOOKS[k], on: T === k, back: T === k ? 'var(--sel)' : '#F5F6FA', ring: T === k ? 'inset 0 0 0 3px ' + NAVY : 'none', pick: () => set({ theme: k, enter: '' }) })),
       sub0: true, sub1: s.sub === 1, sub2: s.sub === 2, sub3: s.sub === 3, sub4: s.sub === 4, askKept: s.keptAt !== 'home' || s.kept === null, subAnim: s.sDir ? anim(s.sDir) : '', pTell: s.shakeAt === 'promise' && !pj.ok, navCols: 'repeat(5, minmax(0, 1fr))', navW: '20%', toast: s.toast,
-      back: () => s.scr === 'question' ? (s.i ? set({ i: s.i - 1, flip: s.flip + 1, qDir: 'b' }) : this.goto('survey', 'sb')) : s.sub > 0 && (s.scr === 'self' || s.scr === 'peer') ? set({ sub: s.sub - 1, flip: s.flip + 1, sDir: 'b', shakeAt: '' }) : s.scr === 'self' && step > 1 ? move(step - 1) : this.goto(BACK[s.scr] || 'home', 'sb'),
+      back: () => s.scr === 'question' ? (s.i ? set({ i: s.i - 1, flip: s.flip + 1, qDir: 'b' }) : this.goto('survey', 'sb')) : s.sub > 0 && (s.scr === 'self' || s.scr === 'peer') ? set({ sub: s.sub - 1, flip: s.flip + 1, sDir: 'b', shakeAt: '' }) : s.scr === 'self' && step > (HAS_PROMISE ? 1 : 2) ? move(step - 1) : this.goto(BACK[s.scr] || 'home', 'sb'),
       email: s.email, setEmail: type('email'), pass: s.pass, setPass: type('pass'),
       login: () => this.send('login', () => this.props.demo && this.goto('style', 'sf', { picked: false })), loginLabel: s.busy === 'login' ? 'Đang đăng nhập' : 'Đăng nhập',
       allow: () => { this.goto('home', 'sf'); this.say('Thông báo sẽ chạy ở bản sau.'); },
@@ -265,7 +265,7 @@ export default class Employee extends React.Component {
       lockLabel: s.busy === 'meet' ? 'Đang chốt' : s.picks.length ? 'Chốt ' + s.picks.length + ' việc' : 'Chọn việc cần sửa', lock: () => s.picks.length ? this.send('meet', () => { this.goto('hub', 'sb'); this.say('Đã chốt. App nhắc lại vào 31/12.'); }) : this.say('Chọn ít nhất một việc.'),
 
       kTabs: ['Tất cả', 'Đang xử lý', 'Có kết quả'].map((label, k) => { const on = s.kTab === k; return { label, on, weight: on ? 700 : 500, fg: on ? NAVY : GREY, line: on ? 'inset 0 -4px 0 ' + NAVY : 'none', pick: () => set({ kTab: k }) }; }),
-      ideas: allIdeas.filter(keep).map(look), kv: look(allIdeas.find((x) => x.id === s.kid) || IDEAS[1]),
+      ideas: allIdeas.filter(keep).map(look), kv: look(allIdeas.find((x) => x.id === s.kid) || IDEAS[0] || { id: '', title: '', st: 0, note: '', n: 0, why: '', gain: '', reply: '' }),
       problem: s.problem, setProblem: type('problem'), idea: s.idea, setIdea: (e) => set({ idea: e.target.value, ideaMissing: false }), gains: list('gain', ['Nhanh hơn', 'Ít sai hơn', 'Đỡ tốn tiền', 'Đỡ bực']),
       anon: s.anon, anonBg: s.anon ? NAVY : 'var(--card)', flipAnon: () => set({ anon: !s.anon }), ideaMissing: s.ideaMissing, kShake: shakeCls('idea'), ideaLabel: s.busy === 'idea' ? 'Đang gửi' : 'Gửi đề xuất',
       sendIdea: () => { if (!s.idea.trim()) { set({ ideaMissing: true, shake: s.shake + 1, shakeAt: 'idea' }); return; }
