@@ -1,0 +1,77 @@
+import React from 'react';
+import Desktop from './AdminView.jsx';
+import Phone from './AdminPhoneView.jsx';
+import { adm, NONE } from './adminApi.js';
+const NAVY = 'var(--ac)', SOFT = 'var(--soft)', INK = 'var(--fg)';
+let TEAM = { 'Nhập khẩu': ['Linh', 'Dũng', 'Hà', 'Mai', 'Quân', 'Thảo', 'Vinh'], 'MP nội địa': ['An', 'Bình', 'Cường', 'Giang', 'Hải', 'Khánh', 'Lan'], 'Non-MP': ['Minh', 'Nam', 'Oanh', 'Phúc', 'Sơn', 'Trang'], 'Sourcing': ['Tú', 'Uyên', 'Việt', 'Xuân', 'Yến', 'Đức'] };
+let IDEAS = [
+  { title: 'Planning ghi luôn đơn này cho chuyền nào khi gửi yêu cầu mua', note: 'Đang xem, còn 3 ngày', why: 'Không biết đơn nào gấp thật nên đơn nào cũng giục như nhau.', who: '9 người cũng gặp. Người gửi không ghi tên.', st: 0 },
+  { title: 'Có mẫu email hỏi giá chung cho nhà cung cấp mới', note: 'Mới gửi, còn 6 ngày', why: 'Mỗi người hỏi một kiểu nên báo giá về khó so sánh.', who: '4 người cũng gặp. Trang, nhóm Non-MP.', st: null },
+  { title: 'Gửi Kho danh sách lô về trong ngày trước 8 giờ 30', note: 'Làm thử tới 31/12', why: 'Kho không xếp được người nhận hàng.', who: '7 người cũng gặp. Hà, nhóm Nhập khẩu.', st: 1 }
+];
+let REV = [
+  { self: false, good: false, who: 'Dũng', grp: 'Nhập khẩu', text: 'Gửi Kho lịch dỡ hàng trễ, Kho không xếp được người.', code: '03/12', wit: 'Dũng: không đúng', need: true, reply: 'Dũng trả lời: "Hãng tàu đổi lịch tối 02/12, tôi báo Kho ngay sáng hôm sau."', st: 'Bị phủ nhận' },
+  { self: true, good: true, who: 'Nam', grp: 'Non-MP', text: 'Xử lý xong các đơn gấp trong tuần cho bộ phận khác.', code: '05/12', wit: 'Oanh: không biết việc này', need: true, st: 'Không ai biết' },
+  { self: true, good: false, who: 'Quân', grp: 'Nhập khẩu', text: 'Nộp hồ sơ thanh toán thiếu C/O.', code: '08/12', wit: 'Linh: chưa trả lời', need: true, st: 'Chưa kiểm chứng' },
+  { self: true, good: true, who: 'Thảo', grp: 'Nhập khẩu', text: 'Gọi hãng tàu đổi lịch, lô không phải lưu bãi.', code: '05/12', wit: 'Vinh: đúng', st: 'Đã xác nhận' },
+  { self: false, good: true, who: 'Mai', grp: 'Nhập khẩu', text: 'Chỉ cách tính trọng lượng tính cước cho người mới.', code: '09/12', wit: 'Mai: đúng', st: 'Đã xác nhận' }
+];
+const PARENT = { review: 'reviews', idea: 'kaizen', groups: 'more', cycles: 'more' };
+const PH_TABS = [['home', 'Tổng quan', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['reviews', 'Phiếu', 'M4 5h16v11h-8l-5 4v-4H4z'], ['results', 'Kết quả', 'M5 20v-7M12 20V5M19 20v-11'], ['kaizen', 'Kaizen', 'M4 19h5v-5h5V9h5V4'], ['more', 'Cài đặt', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6']];
+let ADMINS = ['Linh'], H = { title: 'Còn 5 ngày, 11 người chưa tự phê', cyc: 'Kỳ 1 tới 15/12', sub: 'Kỳ 1 tới 15/12. Khảo sát tháng 12 mở tới 20/12.', missing: ['Dũng', 'Hà', 'Lan', 'Minh', 'Nam', 'Oanh', 'Tú', 'Uyên', 'Việt', 'Xuân', 'Yến'],
+  rows: [['Nhập khẩu', 7, '5 / 7', '18 / 42', '7 / 10', '16/12, 14:00'], ['MP nội địa', 7, '6 / 7', '24 / 42', '9 / 12', '16/12, 15:00'], ['Non-MP', 6, '3 / 6', '8 / 30', '4 / 6', '17/12, 9:00'], ['Sourcing', 6, '1 / 6', '0 / 30', '0 / 2', 'Chưa đặt lịch']].map(([name, n, self, peer, ok, meet]) => ({ name, n, self, peer, ok, meet, late: meet === 'Chưa đặt lịch' })), all: { n: 26, self: '15 / 26', peer: '50 / 144', ok: '20 / 30' },
+  kz: 'Trả lời 2 đề xuất Kaizen', kzSub: 'Gấp nhất còn 3 ngày', mt: 'Đặt lịch họp cho nhóm Sourcing', mtSub: 'Họp sau khi kỳ đóng', svTitle: 'Khảo sát công ty tháng 12', svLine: '18 trên 26 người đã nộp', svPct: '69%', grpLine: '4 nhóm, 26 người', groups: ['Nhập khẩu', 'MP nội địa', 'Non-MP', 'Sourcing'],
+  head: 'Điểm yếu nhất của Phòng: rõ việc, biết kết quả', resSub: 'Khảo sát tháng 11, 22 trên 26 người trả lời, gộp cả Phòng. Thang 1 tới 5.', dims: [['Việc đa dạng, phải suy nghĩ', '3,5', '3,4', 70], ['Được tự quyết', '3,7', '3,7', 74], ['Được hỗ trợ, thấy việc có ích', '3,6', '3,4', 72], ['Khối lượng vừa sức', '3,2', '3,3', 64], ['Rõ việc, biết kết quả', '2,8', '2,9', 56]].map(([l, x, p, w]) => ({ l, x, prev: 'tháng 10: ' + p, pct: w + '%' })),
+  wait: [['Kế toán', 7], ['Người duyệt', 5], ['Nhà cung cấp', 4], ['Planning', 3], ['IQC', 2], ['Không chờ ai', 1]].map(([l, n]) => ({ l, n, pct: n / 7 * 100 + '%' })), month: 'Tháng 12', days: Array.from({ length: 31 }, (_, k) => k + 1), opens: 'Mở kết quả 22/12', meets: [{ l: 'Họp nhóm 16/12', col: '16 / 22' }], list: [['1 tới 15', 'Phê và tự phê, kỳ 1'], ['1 tới 20', 'Khảo sát công ty'], ['16', 'Họp nhóm'], ['16 tới 31', 'Phê và tự phê, kỳ 2'], ['22', 'Mở kết quả khảo sát']] };
+export const setAdmin = (d) => { ({ TEAM, ADMINS, IDEAS, REV, H } = d); };
+const NO_REV = { who: '', grp: '', text: '', code: '', wit: '', st: '' }, NO_IDEA = { title: 'Chưa có đề xuất nào', who: '', why: '', st: null }, WHY = ['Không rõ việc nào', 'Ảnh không rõ', 'Nói về tính cách', 'Chỉ là việc phải làm', 'Chưa ai xác nhận'];
+
+export default class Admin extends React.Component {
+  state = { wide: innerWidth >= 900 };
+  componentDidMount() { this.rs = () => this.setState({ wide: innerWidth >= 900 }); addEventListener('resize', this.rs); }
+  render() { const r = this.renderVals(); return this.state.wide ? <Desktop r={r} /> : <Phone r={r} />; }
+  // Ghi xuống database, tải lại, rồi mới báo xong.
+  run(p, msg, after) { const end = () => { this.setState({ busy: false, ...(after || {}) }); this.say(msg); }; if (this.state.busy) return; if (this.props.demo) return end();
+    this.setState({ busy: true }); p().then(this.props.reload).then(() => { this.setState({ rSt: {}, st: {}, team: TEAM }); end(); }).catch((e) => { this.setState({ busy: false }); this.say(e.message); }); }
+  componentWillUnmount() { clearTimeout(this.tt); removeEventListener('resize', this.rs); }
+  say(toast) { this.setState({ toast }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  renderVals() {
+    const s = { page: (this.props && this.props.startPage) || 'home', enter: '', team: TEAM, who: '', from: '', newName: '', newGroup: '', meetGroup: H.groups[0] || '', reminded: false, off: {}, meetAt: '', k: 0, r: 0, rTab: 0, rSt: {}, why: null, rErr: false, st: {}, text: {}, kErr: '', shake: 0, toast: '', ...this.state };
+    const set = (o) => this.setState(o), paint = (on) => ({ on, bg: on ? NAVY : SOFT, fg: on ? 'var(--on)' : INK });
+    const phone = !s.wide, open = (page, enter) => () => set({ page, enter: enter || 'st' });
+    const ci = IDEAS[s.k] || NO_IDEA, st = s.st[s.k] === undefined ? ci.st : s.st[s.k], text = s.text[s.k] === undefined ? ci.reply || '' : s.text[s.k];
+    const p = {}; ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more'].forEach((k) => { p[k] = s.page === k; });
+    const stOf = (x, k) => s.rSt[k] || x.st, needs = (x, k) => x.need && !s.rSt[k], cntNeed = REV.filter(needs).length;
+    const shownRev = REV.map((x, k) => ({ x, k })).filter(({ x, k }) => [needs(x, k), true, stOf(x, k) === 'Đã nhờ viết lại'][s.rTab]);
+    const headOf = (x) => (x.good ? 'Ưu điểm' : 'Nhược điểm') + (x.self ? ' tự khai của ' : ' góp ý cho ') + x.who, cr = REV[s.r] || NO_REV;
+    const tint = (t) => t === 'Đã xác nhận' || t === 'Đạt' ? 'var(--ok)' : t === 'Đã nhờ viết lại' ? 'var(--on)' : 'var(--warn)';
+    const settle = (label, msg) => { if (!REV[s.r]) return; const rSt = { ...s.rSt, [s.r]: label }, nx = REV.findIndex((x, k) => x.need && !rSt[k]); set({ rSt, why: null, rErr: false, ...(phone ? { page: 'reviews', enter: 'sb' } : nx >= 0 ? { r: nx } : {}) }); this.run(() => adm.review(s.r, label === 'Đạt', WHY[s.why]), msg); };
+    const ptab = PARENT[s.page] || s.page;
+    const T = this.props.theme || 'B', off = H.missing.length;
+    return {
+      cls: T, th: { A: T === 'A', B: T === 'B', C: T === 'C' }, showNav: true, navCols: 'repeat(5, minmax(0, 1fr))', navW: '20%', p, back: () => set({ page: PARENT[s.page] || 'home', enter: 'sb' }), toReviews: open('reviews'), toGroups: open('groups', 'sf'), needTitle: cntNeed ? cntNeed + ' phiếu cần bạn xem' : 'Không còn phiếu cần xem',
+      remindPh: s.reminded ? 'var(--ok)' : 'var(--on)', remindInk: s.reminded ? 'var(--good)' : NAVY,
+      rTabs: ['Cần xem (' + cntNeed + ')', 'Tất cả', 'Đã trả lại'].map((label, k) => ({ label, ...paint(s.rTab === k), pick: () => set({ rTab: k }) })), rEmpty: !shownRev.length,
+      reviews: shownRev.map(({ x, k }) => ({ text: x.text, head: headOf(x) + ', ' + x.grp, state: stOf(x, k), tint: tint(stOf(x, k)), ...paint(!phone && s.r === k), pick: () => set({ r: k, why: null, rErr: false, ...(phone ? { page: 'review', enter: 'sf' } : {}) }) })),
+      H, rv: { photo: cr.photo, text: cr.text, reply: cr.reply || '', head: REV[s.r] ? headOf(cr) + ', nhóm ' + cr.grp : 'Chưa có phiếu nào', facts: [['Ngày', cr.code, INK], ['Xác nhận', cr.wit, cr.need ? 'var(--bad)' : 'var(--good)'], ['Người viết', cr.self ? cr.who : 'Không hiện', INK], ['Trạng thái', stOf(cr, s.r), INK]].map(([k, v, c]) => ({ k, v, c })) },
+      reasons: WHY.map((label, k) => ({ label, ...paint(s.why === k), pick: () => set({ why: k, rErr: false }) })), rErr: s.rErr,
+      sendBack: () => s.why === null ? set({ rErr: true, shake: s.shake + 1 }) : settle('Đã nhờ viết lại', 'Đã trả lại, người viết sẽ thấy lý do.'), pass: () => settle('Đạt', 'Đã ghi là đạt.'),
+      tabX: 'translateX(' + Math.max(0, PH_TABS.findIndex((t) => t[0] === ptab)) * 100 + '%)', tabs: PH_TABS.map(([id, label, d], k) => { const on = ptab === id; return { label: T === 'B' && id === 'home' ? 'Kỳ này' : label, d, ca: on ? '#2233CC' : '#6A6E80', cb: on ? '#0E1230' : '#5C607A', cc: on ? '#16123A' : '#FFFFFF', cur: on ? 'page' : 'false', w: on ? 700 : 500, c: on ? NAVY : 'var(--mut)', cls: on && s.enter ? ['i0', 'i2', 'i1', 'i3', 'i2'][k] : '', pick: () => s.page !== id && set({ page: id, enter: on ? 'sb' : 'st' }) }; }), enter: s.enter, toast: s.toast, toKaizen: open('kaizen'), toCycles: open('cycles'),
+      menu: [['home', 'Tổng quan'], ['reviews', 'Phiếu phê và tự phê'], ['results', 'Kết quả khảo sát'], ['kaizen', 'Trả lời Kaizen'], ['groups', 'Chia nhóm'], ['cycles', 'Kỳ và lịch nhắc']].map(([id, label]) => ({ label, cur: s.page === id ? 'page' : 'false', bg: s.page === id ? 'var(--card)' : 'transparent', fg: s.page === id ? NAVY : 'var(--card)', pick: open(id) })),
+      remind: () => { if (!off) return this.say('Ai cũng đã nộp.'); navigator.clipboard.writeText('Nhờ mọi người nộp tự phê: ' + H.missing.join(', ')).then(() => { set({ reminded: true }); this.say('Đã chép, dán vào Slack để nhắc.'); }, () => this.say('Trình duyệt không cho chép.')); }, remindLabel: s.reminded ? 'Đã chép tên' : off ? 'Chép tên ' + off + ' người' : 'Đã nộp đủ', remindBg: s.reminded ? 'var(--good)' : NAVY,
+      groupHint: s.who ? 'Chọn nhóm để chuyển ' + s.who + ' sang.' : 'Mỗi nhóm 5 tới 8 người. Chạm vào một người để chuyển nhóm. Ai chưa vào nhóm thì chưa dùng được app.',
+      sel: !!s.who, newName: s.newName, setNewName: (e) => set({ newName: e.target.value }), saveName: () => s.newName.trim() ? this.run(() => adm.rename(s.who, s.newName.trim()), 'Đã lưu tên.', { who: '', from: '' }) : this.say('Nhập tên trước khi lưu.'), adminLabel: ADMINS.includes(s.who) ? 'Thôi làm admin' : 'Cho làm admin', flipAdmin: () => this.run(() => adm.admin(s.who, !ADMINS.includes(s.who)), 'Đã đổi quyền của ' + s.who + '.', { who: '', from: '' }),
+      newGroup: s.newGroup, setNewGroup: (e) => set({ newGroup: e.target.value }), addGroup: () => s.newGroup.trim() ? this.run(() => adm.group(s.newGroup.trim()), 'Đã thêm nhóm.', { newGroup: '', ...(this.props.demo ? { team: { ...s.team, [s.newGroup.trim()]: [] } } : {}) }) : this.say('Nhập tên nhóm trước.'),
+      groups: Object.keys(s.team).map((name) => { const ps = s.team[name], real = name !== NONE, bad = real && (ps.length < 5 || ps.length > 8); return { name, count: ps.length, line: bad ? 'var(--amb)' : NAVY, target: !!s.who && s.from !== name,
+        warn: !real ? '' : ps.length < 5 ? 'Dưới 5 người thì dễ đoán ra ai viết phê bình.' : ps.length > 8 ? 'Trên 8 người thì mỗi kỳ phải viết quá nhiều góp ý.' : '',
+        drop: () => { set({ team: { ...s.team, [s.from]: s.team[s.from].filter((x) => x !== s.who), [name]: [...ps, s.who] }, who: '', from: '' }); this.run(() => adm.move(s.who, name), 'Đã chuyển ' + s.who + ' sang ' + name + '.'); },
+        people: ps.map((x) => ({ name: x, ...paint(s.who === x), pick: () => set(s.who === x ? { who: '', from: '' } : { who: x, from: name, newName: x }) })) }; }),
+      autos: !this.props.demo ? [] : ['Tự mở kỳ phê và tự phê vào ngày 1 và 16', 'Tự mở khảo sát công ty vào ngày 1', 'Nhắc người chưa nộp trước hạn 2 ngày', 'Nhắc qua Slack nếu chưa bật thông báo'].map((label, k) => { const on = !s.off[k]; return { label, on, bg: on ? NAVY : 'var(--line2)', x: on ? 'translateX(22px)' : 'translateX(0px)', flip: () => set({ off: { ...s.off, [k]: on } }) }; }),
+      meetAt: s.meetAt, setMeet: (e) => set({ meetAt: e.target.value }), meetLabel: 'Lưu lịch họp', meetGroups: H.groups, meetGroup: s.meetGroup, setMeetGroup: (e) => set({ meetGroup: e.target.value }), saveMeet: () => s.meetAt && s.meetGroup ? this.run(() => adm.meet(s.meetGroup, s.meetAt), 'Đã lưu lịch họp ' + s.meetGroup + '.') : this.say('Chọn ngày giờ trước khi lưu.'),
+      ideas: IDEAS.map((x, k) => ({ ...x, ...paint(!phone && s.k === k), pick: () => set({ k, kErr: '', ...(phone ? { page: 'idea', enter: 'sf' } : {}) }) })), cur: ci,
+      decide: ['Đang xem', 'Làm thử', 'Áp dụng', 'Không làm'].map((label, k) => ({ label, ...paint(st === k), pick: () => set({ st: { ...s.st, [s.k]: k }, kErr: '' }) })),
+      replyLabel: st === 3 ? 'Lý do không làm' : 'Trả lời', reply: text, setReply: (e) => set({ text: { ...s.text, [s.k]: e.target.value }, kErr: '' }), kErr: s.kErr, kShake: s.shake % 2 ? 'ka' : 'kb',
+      answer: () => { const miss = st === null || st === undefined ? 'Chọn một quyết định trước khi gửi.' : !text.trim() ? (st === 3 ? 'Ghi lý do để người đề xuất hiểu.' : 'Viết vài chữ trả lời trước khi gửi.') : ''; miss ? set({ kErr: miss, shake: s.shake + 1 }) : (phone && set({ page: 'kaizen', enter: 'sb' }), IDEAS[s.k] && this.run(() => adm.idea(s.k, st, text.trim()), 'Đã trả lời đề xuất.')); }
+    };
+  }
+}

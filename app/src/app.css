@@ -1,0 +1,9 @@
+html,body,#root{height:100%;margin:0;overscroll-behavior:none}
+.T{box-sizing:border-box}
+#root>.T:not(:has(>aside)){width:100%!important;max-width:520px;height:100dvh!important;margin:0 auto}
+.wait{display:grid;place-content:center;gap:16px;padding:24px;text-align:center}.wait button{min-height:52px;border:0;border-radius:26px;background:var(--btn);color:#fff;padding:0 28px}
+@media (min-width:560px){body{background:#ECEDF2}}
+.T:has(>aside){min-height:100dvh!important}
+.adm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:20px 0 0;font-size:16px}
+.adm input{min-height:46px;padding:0 14px;border:0;border-radius:var(--r3,12px);background:var(--soft);color:var(--fg);font:inherit;flex:1 1 160px;max-width:280px}
+.adm button{min-height:46px;padding:0 18px;border:0;border-radius:var(--br);background:var(--soft);color:var(--fg);font:inherit;font-weight:600}

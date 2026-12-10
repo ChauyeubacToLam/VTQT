@@ -1,0 +1,52 @@
+import { sb, rpc, ok, dm, span, DIMS, resultHead } from './api.js';
+let X = {};
+const day = 864e5, p2 = (n) => String(n).padStart(2, '0'), num = (x) => String(x).replace('.', ','), ST = { new: null, looking: 0, trying: 1, done: 2, no: 3 };
+const at = (t) => { const d = new Date(t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ', ' + d.getHours() + ':' + p2(d.getMinutes()); };
+export const NONE = 'Chưa vào nhóm';
+
+export async function loadAdmin() {
+  const today = await rpc('today');
+  const [people, groups, cycles, surveys, board] = (await Promise.all([sb.from('people').select('*').order('name'), sb.from('groups').select('*').order('name'), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(2), sb.from('surveys').select('*').lte('month', today).order('month', { ascending: false }).limit(3), sb.rpc('idea_board')])).map(ok);
+  const cur = cycles[0], sv = surveys[0], done = surveys.filter((s) => s.results_on <= today), ids = cycles.map((c) => c.id);
+  const [prog, meets, entries, rec, res, old] = await Promise.all([cur ? rpc('admin_progress', { p_cycle: cur.id }) : [], sb.from('meetings').select('*').in('cycle_id', ids).then(ok), sb.from('entries').select('*').in('cycle_id', ids).order('happened_on', { ascending: false }).then(ok),
+    sv ? sb.from('survey_receipts').select('person_id').eq('survey_id', sv.id).then(ok) : [], done[0] ? rpc('survey_results', { p_survey: done[0].id }) : { ready: false }, done[1] ? rpc('survey_results', { p_survey: done[1].id }) : { ready: false }]);
+  const url = {}; if (entries.length) (ok(await sb.storage.from('evidence').createSignedUrls(entries.map((e) => e.photo), 3600))).forEach((u) => { url[u.path] = u.signedUrl; });
+  const name = {}; people.forEach((p) => { name[p.id] = people.filter((q) => q.name === p.name).length > 1 ? p.name + ' ' + p.id.slice(0, 3) : p.name; });
+  const gname = Object.fromEntries(groups.map((g) => [g.id, g.name])), by = Object.fromEntries(people.map((p) => [p.id, p])), active = people.filter((p) => p.active), ended = (id) => cycles.find((c) => c.id === id).ends_on < today;
+  const TEAM = Object.fromEntries(groups.map((g) => [g.name, active.filter((p) => p.group_id === g.id).map((p) => name[p.id])])), out = people.filter((p) => !p.active || !p.group_id).map((p) => name[p.id]);
+  if (out.length) TEAM[NONE] = out;
+  X = { cur, groups, people: Object.fromEntries(people.map((p) => [name[p.id], p])), entries, board };
+  const meetOf = (g) => meets.find((m) => m.cycle_id === cur?.id && m.group_id === g.id), noMeet = groups.filter((g) => !meetOf(g)), sum = (k) => prog.reduce((a, g) => a + +g[k], 0), missing = prog.flatMap((g) => g.missing);
+  const left = cur ? Math.max(0, Math.round((new Date(cur.ends_on) - new Date(today)) / day)) : 0, wait = board.filter((i) => i.status === 'new' || i.status === 'looking'), dueIn = (i) => 7 - Math.round((new Date(today) - new Date(i.sent_on)) / day);
+  const [y, m] = today.split('-').map(Number), n = new Date(y, m, 0).getDate(), month = 'Tháng ' + m, due = wait.length ? Math.min(...wait.map(dueIn)) : 0, top = res.ready ? Math.max(...Object.values(res.waiting)) : 1;
+  const meetDays = [...new Set(meets.filter((x) => new Date(x.meets_at).getMonth() + 1 === m).map((x) => new Date(x.meets_at).getDate()))].sort((a, b) => a - b);
+  return {
+    TEAM,
+    ADMINS: people.filter((p) => p.is_admin).map((p) => name[p.id]),
+    IDEAS: board.map((i) => ({ title: i.title, why: i.problem || 'Người gửi chưa ghi lý do.', who: i.votes + ' người cũng gặp. ' + (i.author ? i.author + '.' : 'Người gửi không ghi tên.'), st: ST[i.status], reply: i.reply || '', note: i.status === 'trying' ? 'Đang làm thử' : i.status === 'done' ? 'Đã áp dụng' : i.status === 'no' ? 'Không làm' : (i.status === 'new' ? 'Mới gửi, ' : 'Đang xem, ') + (dueIn(i) < 0 ? 'quá hạn ' + -dueIn(i) + ' ngày' : 'còn ' + dueIn(i) + ' ngày') })),
+    REV: entries.map((e) => { const a = e.answer, r = name[e.responder_id], yes = e.review === 'ok' ? 'Đạt' : e.review === 'rewrite' ? 'Đã nhờ viết lại' : '';
+      return { self: e.is_self, good: e.is_good, who: name[e.subject_id], grp: gname[by[e.subject_id].group_id] || NONE, text: e.what, code: dm(e.happened_on), photo: url[e.photo], wit: r + (a === 'yes' ? ': đúng' : a === 'no' ? ': không đúng' : a === 'unknown' ? ': không biết việc này' : ': chưa trả lời'),
+        need: !yes && (a === 'no' || a === 'unknown' || (!a && ended(e.cycle_id))), reply: e.answer_note ? r + ' trả lời: "' + e.answer_note + '"' : '', st: yes || (a === 'yes' ? 'Đã xác nhận' : a === 'no' ? 'Bị phủ nhận' : a === 'unknown' ? 'Không ai biết' : 'Chưa kiểm chứng') }; }),
+    H: {
+      title: cur ? 'Còn ' + left + ' ngày, ' + missing.length + ' người chưa tự phê' : 'Chưa có kỳ nào mở', cyc: cur ? 'Kỳ ' + span(cur) : '', sub: (cur ? 'Kỳ ' + span(cur) + '. ' : '') + (sv ? 'Khảo sát tháng ' + +sv.month.slice(5, 7) + ' mở tới ' + dm(sv.closes_on) + '.' : ''), missing,
+      rows: prog.map((g) => { const mt = meetOf(groups.find((x) => x.name === g.group_name)); return { name: g.group_name, n: g.people, self: g.self_done + ' / ' + g.people, peer: g.peer_done + ' / ' + g.peer_total, ok: g.confirmed + ' / ' + g.asked, meet: mt ? at(mt.meets_at) : 'Chưa đặt lịch', late: !mt }; }),
+      all: { n: sum('people'), self: sum('self_done') + ' / ' + sum('people'), peer: sum('peer_done') + ' / ' + sum('peer_total'), ok: sum('confirmed') + ' / ' + sum('asked') },
+      kz: wait.length ? 'Trả lời ' + wait.length + ' đề xuất Kaizen' : 'Không có đề xuất nào chờ', kzSub: !wait.length ? 'Đã trả lời hết' : due < 0 ? 'Có đề xuất đã quá hạn' : 'Gấp nhất còn ' + due + ' ngày', mt: noMeet.length ? 'Đặt lịch họp cho ' + (noMeet.length === 1 ? 'nhóm ' + noMeet[0].name : noMeet.length + ' nhóm') : 'Nhóm nào cũng đã có lịch họp', mtSub: noMeet.length ? 'Họp sau khi kỳ đóng' : '',
+      svTitle: sv ? 'Khảo sát công ty tháng ' + +sv.month.slice(5, 7) : 'Chưa có khảo sát', svLine: rec.length + ' trên ' + active.length + ' người đã nộp', svPct: Math.min(100, rec.length / Math.max(1, active.length) * 100) + '%', grpLine: groups.length + ' nhóm, ' + active.length + ' người', groups: groups.map((g) => g.name),
+      head: resultHead(res), resSub: res.ready ? 'Khảo sát tháng ' + +done[0].month.slice(5, 7) + ', ' + res.answered + ' trên ' + res.people + ' người trả lời, gộp cả Phòng. Thang 1 tới 5.' : '', dims: res.ready ? DIMS.map(([l, k]) => ({ l, x: num(res.dims[k]), prev: old.ready ? 'tháng ' + +done[1].month.slice(5, 7) + ': ' + num(old.dims[k]) : '', pct: res.dims[k] * 20 + '%' })) : [],
+      wait: res.ready ? Object.entries(res.waiting).sort((a, b) => b[1] - a[1]).map(([l, k]) => ({ l, n: k, pct: k / top * 100 + '%' })) : [],
+      month, days: Array.from({ length: n }, (_, k) => k + 1), opens: sv ? 'Mở kết quả ' + dm(sv.results_on) : '', meets: meetDays.map((d) => ({ l: 'Họp nhóm ' + d + '/' + m, col: d + ' / ' + Math.min(n + 1, d + 6) })),
+      list: [['1 tới 15', 'Phê và tự phê, kỳ 1'], ['1 tới 20', 'Khảo sát công ty'], ...meetDays.map((d) => [String(d), 'Họp nhóm']), ['16 tới ' + n, 'Phê và tự phê, kỳ 2'], ['22', 'Mở kết quả khảo sát']],
+    },
+  };
+}
+const save = (who, o) => { const p = { ...X.people[who], ...o }; return rpc('admin_save_person', { p_id: p.id, p_name: p.name, p_group: p.group_id, p_active: p.active, p_admin: p.is_admin }); };
+export const adm = {
+  review: (k, pass, why) => rpc('admin_review', { p_entry: X.entries[k].id, p_ok: pass, p_reason: why }),
+  idea: (k, st, reply) => rpc('admin_answer_idea', { p_idea: X.board[k].id, p_status: ['looking', 'trying', 'done', 'no'][st], p_reply: reply }),
+  // Ra khỏi nhóm là khóa tài khoản, trừ admin.
+  move: (who, group) => { const g = X.groups.find((x) => x.name === group); return save(who, { group_id: g ? g.id : null, active: !!g || X.people[who].is_admin }); },
+  rename: (who, name) => save(who, { name }), admin: (who, on) => save(who, { is_admin: on, active: true }),
+  group: (name) => rpc('admin_save_group', { p_name: name }),
+  meet: (group, t) => rpc('admin_save_meeting', { p_cycle: X.cur.id, p_group: X.groups.find((g) => g.name === group).id, p_at: new Date(t).toISOString() }),
+};
