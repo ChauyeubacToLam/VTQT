@@ -22,9 +22,9 @@ Chưa có `.env.local` thì app chạy với dữ liệu mẫu.
 
 ## Đưa lên Vercel
 
-1. Import repo này, giữ nguyên Root Directory là thư mục gốc. `vercel.json` đã lo phần build và header bảo mật.
+1. Import repo này, để **Root Directory là `app`**. `app/vercel.json` đã lo phần build và header bảo mật.
 2. Thêm hai Environment Variables: `VITE_SUPABASE_URL` và `VITE_SUPABASE_KEY` (Publishable key). Thiếu, hoặc lỡ dán key bí mật, thì build dừng lại.
-3. Đổi sang project Supabase khác thì sửa cả địa chỉ trong `Content-Security-Policy` ở `vercel.json`.
+3. Đổi sang project Supabase khác thì sửa cả địa chỉ trong `Content-Security-Policy` ở `app/vercel.json`.
 
 ## Chạy và kiểm tra
 

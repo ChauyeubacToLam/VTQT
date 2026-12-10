@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const { headers } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers[0];
+const { headers } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')).headers[0];
 
 // Biến VITE_ nằm trong file gửi xuống trình duyệt, nên key bí mật mà lọt vào đây là ai cũng đọc được hết database.
 const secret = (k = '') => { try { return k.startsWith('sb_secret_') || JSON.parse(atob(k.split('.')[1])).role === 'service_role'; } catch { return false; } };
