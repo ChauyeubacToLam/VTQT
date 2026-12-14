@@ -1,7 +1,30 @@
 html,body,#root{height:100%;margin:0;overscroll-behavior:none}
 .T{box-sizing:border-box}
-#root>.T:not(:has(>aside)){width:100%!important;max-width:520px;height:100dvh!important;margin:0 auto}
-.wait{display:grid;place-content:center;gap:16px;padding:24px;text-align:center}.wait button{min-height:52px;border:0;border-radius:26px;background:var(--btn);color:#fff;padding:0 28px}
+#root>.T:not(:has(>aside)){
+  --safe-top:env(safe-area-inset-top,0px);
+  width:100%!important;max-width:520px;height:var(--visible-height,100dvh)!important;margin:0 auto;
+  /* Đã có ít nhất 26px dưới thanh tab và 30px dưới nút gửi. */
+  padding:var(--safe-top) env(safe-area-inset-right,0px) max(0px,calc(env(safe-area-inset-bottom,0px) - 22px)) env(safe-area-inset-left,0px);
+}
+.T>div>section>header{padding-top:max(8px,calc(54px - var(--safe-top)))!important}
+.T>div>section>header:has(>h1){padding-top:max(8px,calc(58px - var(--safe-top)))!important}
+.T>div>section>main{overscroll-behavior:contain;overflow-wrap:anywhere}
+.T :is(input,textarea){scroll-margin-block:12px}
+.T>[role=status]{pointer-events:none;overflow-wrap:anywhere}
+#root[data-keyboard] .T>div>section>header{padding-top:8px!important}
+#root[data-keyboard] .T>div>section>main:first-child{padding-top:12px!important}
+@media (max-height:480px){
+  .T>div>section>header{padding-top:8px!important}
+  .T>div>section>main:first-child{padding-top:12px!important}
+}
+.wait[aria-busy=true]::before,.shot[aria-busy=true]::after{
+  content:"";display:block;width:26px;height:26px;border:3px solid var(--line2);
+  border-top-color:var(--ac);border-radius:50%;animation:loading .75s linear infinite;
+}
+.shot[aria-busy=true]::after{position:absolute;inset:0;margin:auto}
+@keyframes loading{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.wait::before,.shot::after{animation:none!important}}
+.wait{display:grid;place-content:center;gap:16px;overflow-wrap:anywhere;text-align:center}.wait>*{margin-inline:24px}.wait button{min-height:52px;border:0;border-radius:26px;background:var(--btn);color:#fff;padding:0 28px}
 @media (min-width:560px){body{background:#ECEDF2}}
 .T:has(>aside){min-height:100dvh!important}
 .adm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:20px 0 0;font-size:16px}

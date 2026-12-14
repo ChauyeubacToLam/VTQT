@@ -27,51 +27,90 @@ export const setAdmin = (d) => { ({ TEAM, ADMINS, IDEAS, REV, H } = d); };
 const NO_REV = { who: '', grp: '', text: '', code: '', wit: '', st: '' }, NO_IDEA = { title: 'Chưa có đề xuất nào', who: '', why: '', st: null }, WHY = ['Không rõ việc nào', 'Ảnh không rõ', 'Nói về tính cách', 'Chỉ là việc phải làm', 'Chưa ai xác nhận'];
 
 export default class Admin extends React.Component {
-  state = { wide: innerWidth >= 900 };
-  componentDidMount() { this.rs = () => this.setState({ wide: innerWidth >= 900 }); addEventListener('resize', this.rs); }
+  layout = globalThis.matchMedia?.('(min-width: 900px)');
+  state = { wide: this.layout?.matches ?? innerWidth >= 900, page: this.props.startPage || 'home', busy: '' };
+  resize = () => {
+    const wide = this.layout.matches;
+    // Trang chi tiết trên điện thoại nằm trong trang danh sách trên máy tính.
+    const desktop = { review: 'reviews', idea: 'kaizen', more: 'home' };
+    this.setState(({ page }) => ({ wide, page: (wide && desktop[page]) || page, enter: '' }));
+  };
+  componentDidMount() { this.layout?.addEventListener('change', this.resize); }
+  componentWillUnmount() { clearTimeout(this.tt); this.layout?.removeEventListener('change', this.resize); }
   render() { const r = this.renderVals(); return this.state.wide ? <Desktop r={r} /> : <Phone r={r} />; }
-  // Ghi xuống database, tải lại, rồi mới báo xong.
-  run(p, msg, after) { const end = () => { this.setState({ busy: false, ...(after || {}) }); this.say(msg); }; if (this.state.busy) return; if (this.props.demo) return end();
-    this.setState({ busy: true }); p().then(this.props.reload).then(() => { this.setState({ rSt: {}, st: {}, team: TEAM }); end(); }).catch((e) => { this.setState({ busy: false }); this.say(e.message); }); }
-  componentWillUnmount() { clearTimeout(this.tt); removeEventListener('resize', this.rs); }
+  // Giữ nguyên phiếu và nội dung đang sửa nếu ghi hoặc tải lại thất bại.
+  async run(action, write, msg, after = {}) {
+    if (this.state.busy) return;
+    const { page } = this.state;
+    if (!this.props.demo) {
+      this.setState({ busy: action, toast: '' });
+      try {
+        await write();
+        await this.props.reload();
+      } catch (e) {
+        this.setState({ busy: '' });
+        this.say(e.message || 'Không gửi được.');
+        return;
+      }
+    }
+    this.setState((s) => ({
+      busy: '', ...after,
+      ...(!this.props.demo && { rSt: {}, st: {}, team: TEAM }),
+      ...(s.page === page && (page === 'review' || page === 'idea') && { page: PARENT[page], enter: 'sb' }),
+    }));
+    this.say(msg);
+  }
   say(toast) { this.setState({ toast }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 2400); }
   renderVals() {
-    const s = { page: (this.props && this.props.startPage) || 'home', enter: '', team: TEAM, who: '', from: '', newName: '', newGroup: '', meetGroup: H.groups[0] || '', reminded: false, off: {}, meetAt: '', k: 0, r: 0, rTab: 0, rSt: {}, why: null, rErr: false, st: {}, text: {}, kErr: '', shake: 0, toast: '', ...this.state };
+    const s = { enter: '', team: TEAM, who: '', from: '', newName: '', newGroup: '', meetGroup: H.groups[0] || '', reminded: false, off: {}, meetAt: '', k: 0, r: 0, rTab: 0, rSt: {}, why: null, rErr: false, st: {}, text: {}, kErr: '', shake: 0, toast: '', ...this.state };
     const set = (o) => this.setState(o), paint = (on) => ({ on, bg: on ? NAVY : SOFT, fg: on ? 'var(--on)' : INK });
     const phone = !s.wide, open = (page, enter) => () => set({ page, enter: enter || 'st' });
+    if (!IDEAS[s.k]) s.k = 0;
+    if (!H.groups.includes(s.meetGroup)) s.meetGroup = H.groups[0] || '';
     const ci = IDEAS[s.k] || NO_IDEA, st = s.st[s.k] === undefined ? ci.st : s.st[s.k], text = s.text[s.k] === undefined ? ci.reply || '' : s.text[s.k];
     const p = {}; ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more'].forEach((k) => { p[k] = s.page === k; });
     const stOf = (x, k) => s.rSt[k] || x.st, needs = (x, k) => x.need && !s.rSt[k], cntNeed = REV.filter(needs).length;
     const shownRev = REV.map((x, k) => ({ x, k })).filter(({ x, k }) => [needs(x, k), true, stOf(x, k) === 'Đã nhờ viết lại'][s.rTab]);
+    if (!phone && !shownRev.some(({ k }) => k === s.r)) s.r = shownRev[0]?.k;
     const headOf = (x) => (x.good ? 'Ưu điểm' : 'Nhược điểm') + (x.self ? ' tự khai của ' : ' góp ý cho ') + x.who, cr = REV[s.r] || NO_REV;
     const tint = (t) => t === 'Đã xác nhận' || t === 'Đạt' ? 'var(--ok)' : t === 'Đã nhờ viết lại' ? 'var(--on)' : 'var(--warn)';
-    const settle = (label, msg) => { if (!REV[s.r]) return; const rSt = { ...s.rSt, [s.r]: label }, nx = REV.findIndex((x, k) => x.need && !rSt[k]); set({ rSt, why: null, rErr: false, ...(phone ? { page: 'reviews', enter: 'sb' } : nx >= 0 ? { r: nx } : {}) }); this.run(() => adm.review(s.r, label === 'Đạt', WHY[s.why]), msg); };
+    const settle = (label, msg) => {
+      if (!REV[s.r]) return;
+      const rSt = { ...s.rSt, [s.r]: label }, nx = REV.findIndex((x, k) => x.need && !rSt[k]);
+      this.run(label === 'Đạt' ? 'pass' : 'sendBack', () => adm.review(s.r, label === 'Đạt', WHY[s.why]), msg,
+        { rSt, why: null, rErr: false, ...(!phone && nx >= 0 && { r: nx }) });
+    };
     const ptab = PARENT[s.page] || s.page;
     const T = this.props.theme || 'B', off = H.missing.length;
     return {
+      page: s.page, rTab: s.rTab, busy: !!s.busy,
+      submitProps: (action) => ({ disabled: !!s.busy, 'aria-busy': s.busy === action }),
+      submitLabel: (action, label) => s.busy === action ? 'Đang gửi' : label,
+      meetEmpty: !H.cyc ? H.title : !H.groups.length ? H.grpLine : '',
       cls: T, th: { A: T === 'A', B: T === 'B', C: T === 'C' }, showNav: true, navCols: 'repeat(5, minmax(0, 1fr))', navW: '20%', p, back: () => set({ page: PARENT[s.page] || 'home', enter: 'sb' }), toReviews: open('reviews'), toGroups: open('groups', 'sf'), needTitle: cntNeed ? cntNeed + ' phiếu cần bạn xem' : 'Không còn phiếu cần xem',
       remindPh: s.reminded ? 'var(--ok)' : 'var(--on)', remindInk: s.reminded ? 'var(--good)' : NAVY,
-      rTabs: ['Cần xem (' + cntNeed + ')', 'Tất cả', 'Đã trả lại'].map((label, k) => ({ label, ...paint(s.rTab === k), pick: () => set({ rTab: k }) })), rEmpty: !shownRev.length,
+      rTabs: ['Cần xem (' + cntNeed + ')', 'Tất cả', 'Đã trả lại'].map((label, k) => ({ label, ...paint(s.rTab === k), pick: () => set({ rTab: k, why: null, rErr: false }) })), rEmpty: !shownRev.length,
       reviews: shownRev.map(({ x, k }) => ({ text: x.text, head: headOf(x) + ', ' + x.grp, state: stOf(x, k), tint: tint(stOf(x, k)), ...paint(!phone && s.r === k), pick: () => set({ r: k, why: null, rErr: false, ...(phone ? { page: 'review', enter: 'sf' } : {}) }) })),
       H, rv: { photo: cr.photo, text: cr.text, reply: cr.reply || '', head: REV[s.r] ? headOf(cr) + ', nhóm ' + cr.grp : 'Chưa có phiếu nào', facts: [['Ngày', cr.code, INK], ['Xác nhận', cr.wit, cr.need ? 'var(--bad)' : 'var(--good)'], ['Người viết', cr.self ? cr.who : 'Không hiện', INK], ['Trạng thái', stOf(cr, s.r), INK]].map(([k, v, c]) => ({ k, v, c })) },
       reasons: WHY.map((label, k) => ({ label, ...paint(s.why === k), pick: () => set({ why: k, rErr: false }) })), rErr: s.rErr,
       sendBack: () => s.why === null ? set({ rErr: true, shake: s.shake + 1 }) : settle('Đã nhờ viết lại', 'Đã trả lại, người viết sẽ thấy lý do.'), pass: () => settle('Đạt', 'Đã ghi là đạt.'),
       tabX: 'translateX(' + Math.max(0, PH_TABS.findIndex((t) => t[0] === ptab)) * 100 + '%)', tabs: PH_TABS.map(([id, label, d], k) => { const on = ptab === id; return { label: T === 'B' && id === 'home' ? 'Kỳ này' : label, d, ca: on ? '#2233CC' : '#6A6E80', cb: on ? '#0E1230' : '#5C607A', cc: on ? '#16123A' : '#FFFFFF', cur: on ? 'page' : 'false', w: on ? 700 : 500, c: on ? NAVY : 'var(--mut)', cls: on && s.enter ? ['i0', 'i2', 'i1', 'i3', 'i2'][k] : '', pick: () => s.page !== id && set({ page: id, enter: on ? 'sb' : 'st' }) }; }), enter: s.enter, toast: s.toast, toKaizen: open('kaizen'), toCycles: open('cycles'),
       menu: [['home', 'Tổng quan'], ['reviews', 'Phiếu phê và tự phê'], ['results', 'Kết quả khảo sát'], ['kaizen', 'Trả lời Kaizen'], ['groups', 'Chia nhóm'], ['cycles', 'Kỳ và lịch nhắc']].map(([id, label]) => ({ label, cur: s.page === id ? 'page' : 'false', bg: s.page === id ? 'var(--card)' : 'transparent', fg: s.page === id ? NAVY : 'var(--card)', pick: open(id) })),
-      remind: () => { if (!off) return this.say('Ai cũng đã nộp.'); navigator.clipboard.writeText('Nhờ mọi người nộp tự phê: ' + H.missing.join(', ')).then(() => { set({ reminded: true }); this.say('Đã chép, dán vào Slack để nhắc.'); }, () => this.say('Trình duyệt không cho chép.')); }, remindLabel: s.reminded ? 'Đã chép tên' : off ? 'Chép tên ' + off + ' người' : 'Đã nộp đủ', remindBg: s.reminded ? 'var(--good)' : NAVY,
-      groupHint: s.who ? 'Chọn nhóm để chuyển ' + s.who + ' sang.' : 'Mỗi nhóm 5 tới 8 người. Chạm vào một người để chuyển nhóm. Ai chưa vào nhóm thì chưa dùng được app.',
-      sel: !!s.who, newName: s.newName, setNewName: (e) => set({ newName: e.target.value }), saveName: () => s.newName.trim() ? this.run(() => adm.rename(s.who, s.newName.trim()), 'Đã lưu tên.', { who: '', from: '' }) : this.say('Nhập tên trước khi lưu.'), adminLabel: ADMINS.includes(s.who) ? 'Thôi làm admin' : 'Cho làm admin', flipAdmin: () => this.run(() => adm.admin(s.who, !ADMINS.includes(s.who)), 'Đã đổi quyền của ' + s.who + '.', { who: '', from: '' }),
-      newGroup: s.newGroup, setNewGroup: (e) => set({ newGroup: e.target.value }), addGroup: () => s.newGroup.trim() ? this.run(() => adm.group(s.newGroup.trim()), 'Đã thêm nhóm.', { newGroup: '', ...(this.props.demo ? { team: { ...s.team, [s.newGroup.trim()]: [] } } : {}) }) : this.say('Nhập tên nhóm trước.'),
+      remind: () => { if (!off) return this.say('Ai cũng đã nộp.'); if (!navigator.clipboard?.writeText) return this.say('Trình duyệt không cho chép.'); navigator.clipboard.writeText('Nhờ mọi người nộp tự phê: ' + H.missing.join(', ')).then(() => { set({ reminded: true }); this.say('Đã chép, dán vào Slack để nhắc.'); }, () => this.say('Trình duyệt không cho chép.')); }, remindLabel: s.reminded ? 'Đã chép tên' : off ? 'Chép tên ' + off + ' người' : 'Đã nộp đủ', remindBg: s.reminded ? 'var(--good)' : NAVY,
+      groupHint: !Object.keys(s.team).length ? H.grpLine : s.who ? 'Chọn nhóm để chuyển ' + s.who + ' sang.' : 'Mỗi nhóm 5 tới 8 người. Chạm vào một người để chuyển nhóm. Ai chưa vào nhóm thì chưa dùng được app.',
+      sel: !!s.who, newName: s.newName, setNewName: (e) => set({ newName: e.target.value }), saveName: () => s.newName.trim() ? this.run('saveName', () => adm.rename(s.who, s.newName.trim()), 'Đã lưu tên.', { who: '', from: '' }) : this.say('Nhập tên trước khi lưu.'), adminLabel: ADMINS.includes(s.who) ? 'Thôi làm admin' : 'Cho làm admin', flipAdmin: () => this.run('flipAdmin', () => adm.admin(s.who, !ADMINS.includes(s.who)), 'Đã đổi quyền của ' + s.who + '.', { who: '', from: '' }),
+      newGroup: s.newGroup, setNewGroup: (e) => set({ newGroup: e.target.value }), addGroup: () => s.newGroup.trim() ? this.run('addGroup', () => adm.group(s.newGroup.trim()), 'Đã thêm nhóm.', { newGroup: '', ...(this.props.demo ? { team: { ...s.team, [s.newGroup.trim()]: [] } } : {}) }) : this.say('Nhập tên nhóm trước.'),
       groups: Object.keys(s.team).map((name) => { const ps = s.team[name], real = name !== NONE, bad = real && (ps.length < 5 || ps.length > 8); return { name, count: ps.length, line: bad ? 'var(--amb)' : NAVY, target: !!s.who && s.from !== name,
         warn: !real ? '' : ps.length < 5 ? 'Dưới 5 người thì dễ đoán ra ai viết phê bình.' : ps.length > 8 ? 'Trên 8 người thì mỗi kỳ phải viết quá nhiều góp ý.' : '',
-        drop: () => { set({ team: { ...s.team, [s.from]: s.team[s.from].filter((x) => x !== s.who), [name]: [...ps, s.who] }, who: '', from: '' }); this.run(() => adm.move(s.who, name), 'Đã chuyển ' + s.who + ' sang ' + name + '.'); },
+        drop: () => this.run('move:' + name, () => adm.move(s.who, name), 'Đã chuyển ' + s.who + ' sang ' + name + '.',
+          { team: { ...s.team, [s.from]: s.team[s.from].filter((x) => x !== s.who), [name]: [...ps, s.who] }, who: '', from: '' }),
         people: ps.map((x) => ({ name: x, ...paint(s.who === x), pick: () => set(s.who === x ? { who: '', from: '' } : { who: x, from: name, newName: x }) })) }; }),
       autos: !this.props.demo ? [] : ['Tự mở kỳ phê và tự phê vào ngày 1 và 16', 'Tự mở khảo sát công ty vào ngày 1', 'Nhắc người chưa nộp trước hạn 2 ngày', 'Nhắc qua Slack nếu chưa bật thông báo'].map((label, k) => { const on = !s.off[k]; return { label, on, bg: on ? NAVY : 'var(--line2)', x: on ? 'translateX(22px)' : 'translateX(0px)', flip: () => set({ off: { ...s.off, [k]: on } }) }; }),
-      meetAt: s.meetAt, setMeet: (e) => set({ meetAt: e.target.value }), meetLabel: 'Lưu lịch họp', meetGroups: H.groups, meetGroup: s.meetGroup, setMeetGroup: (e) => set({ meetGroup: e.target.value }), saveMeet: () => s.meetAt && s.meetGroup ? this.run(() => adm.meet(s.meetGroup, s.meetAt), 'Đã lưu lịch họp ' + s.meetGroup + '.') : this.say('Chọn ngày giờ trước khi lưu.'),
+      meetAt: s.meetAt, setMeet: (e) => set({ meetAt: e.target.value }), meetLabel: 'Lưu lịch họp', meetGroups: H.groups, meetGroup: s.meetGroup, setMeetGroup: (e) => set({ meetGroup: e.target.value }), saveMeet: () => H.cyc && s.meetAt && H.groups.includes(s.meetGroup) ? this.run('saveMeet', () => adm.meet(s.meetGroup, s.meetAt), 'Đã lưu lịch họp ' + s.meetGroup + '.') : this.say('Chọn ngày giờ trước khi lưu.'),
       ideas: IDEAS.map((x, k) => ({ ...x, ...paint(!phone && s.k === k), pick: () => set({ k, kErr: '', ...(phone ? { page: 'idea', enter: 'sf' } : {}) }) })), cur: ci,
       decide: ['Đang xem', 'Làm thử', 'Áp dụng', 'Không làm'].map((label, k) => ({ label, ...paint(st === k), pick: () => set({ st: { ...s.st, [s.k]: k }, kErr: '' }) })),
       replyLabel: st === 3 ? 'Lý do không làm' : 'Trả lời', reply: text, setReply: (e) => set({ text: { ...s.text, [s.k]: e.target.value }, kErr: '' }), kErr: s.kErr, kShake: s.shake % 2 ? 'ka' : 'kb',
-      answer: () => { const miss = st === null || st === undefined ? 'Chọn một quyết định trước khi gửi.' : !text.trim() ? (st === 3 ? 'Ghi lý do để người đề xuất hiểu.' : 'Viết vài chữ trả lời trước khi gửi.') : ''; miss ? set({ kErr: miss, shake: s.shake + 1 }) : (phone && set({ page: 'kaizen', enter: 'sb' }), IDEAS[s.k] && this.run(() => adm.idea(s.k, st, text.trim()), 'Đã trả lời đề xuất.')); }
+      answer: () => { const miss = st === null || st === undefined ? 'Chọn một quyết định trước khi gửi.' : !text.trim() ? (st === 3 ? 'Ghi lý do để người đề xuất hiểu.' : 'Viết vài chữ trả lời trước khi gửi.') : ''; miss ? set({ kErr: miss, shake: s.shake + 1 }) : IDEAS[s.k] && this.run('answer', () => adm.idea(s.k, st, text.trim()), 'Đã trả lời đề xuất.'); }
     };
   }
 }

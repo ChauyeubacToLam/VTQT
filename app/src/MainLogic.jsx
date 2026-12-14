@@ -105,21 +105,105 @@ const DEMOS = {
 let DRAFT = {}, RET = [{ id: 0, self: true, good: false, name: 'Linh', why: 'Không rõ việc nào', days: ['2026-12-01', '2026-12-15'], span: '1 tới 15/12', form: BAD1 }], HAS_PROMISE = true, DAYS = ['2026-12-01', '2026-12-15'], PROMISES = null, SCORES = null, ITEM = 6, L = { cyc: '1 tới 15/12', left: 5, end: '15/12', month: 'Tháng 12, mở tới 20/12', svEnd: '20/12', opens: '22/12', past: 'tháng 11', prev: 'Kỳ 16 tới 30/11', who: 'Linh', whoGroup: 'Linh, nhóm Nhập khẩu', head: 'Phòng đang thiếu phản hồi về kết quả làm việc', count: '22 trên 26 người trả lời, gộp cả Phòng. Thang điểm 1 tới 5.', item: 'Câu thấp nhất, 2,3 điểm', wait: 'Kế toán, rồi tới người duyệt.', meet: '16/12 lúc 14:00', got: '4 góp ý', back: '', backBad: true };
 export const setData = (d) => { ({ DRAFT, RET, MATES, PHONG, LAST_PROMISE, HAS_PROMISE, DAYS, INBOX, ASKS, ISSUES, PROMISES, IDEAS, SCORES, ITEM, L } = d); };
 
+// Giữ URL gốc cho api.js. Khung xem trước chỉ rộng 132px, kể cả khi chọn ảnh nhiều megapixel.
+async function thumbnail(file, url) {
+  if (file.size > 512 * 1024 && window.createImageBitmap) {
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { resizeWidth: 396, resizeQuality: 'medium' });
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve));
+      if (blob) return blob;
+    } catch {
+      // Một số phiên bản Safari đọc được qua Image nhưng không qua createImageBitmap.
+    } finally { bitmap?.close(); }
+  }
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = url;
+  await image.decode();
+}
+
 export default class Employee extends React.Component {
   state = { ...this.props.init };
   render() { return <View r={this.renderVals()} />; }
   run(p) { if (!this.props.demo) Promise.resolve(p()).catch((e) => this.say(e.message)); }
-  timers = [];
-  componentWillUnmount() { this.timers.forEach(clearTimeout); }
-  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  photos = new Map();
+  releasePhoto(url) {
+    const preview = this.photos.get(url);
+    if (preview && preview !== url) URL.revokeObjectURL(preview);
+    URL.revokeObjectURL(url);
+    this.photos.delete(url);
+  }
+  async pickPhoto(key, input) {
+    const file = input.files?.[0];
+    if (!file || this.state.busy) return;
+    input.value = '';
+    const url = URL.createObjectURL(file);
+    this.photos.set(url, url);
+    this.setState({ reading: url });
+    try {
+      const blob = await thumbnail(file, url);
+      if (this.state.reading !== url || !this.photos.has(url)) return;
+      if (blob) this.photos.set(url, URL.createObjectURL(blob));
+      this.setState((s) => ({ [key]: { ...s[key], photo: url }, reading: '' }));
+    } catch {
+      if (this.state.reading !== url || !this.photos.has(url)) return;
+      this.setState({ reading: '' });
+      this.say('Không đọc được ảnh. Chọn lại ảnh.');
+    }
+  }
+  componentDidUpdate(prevProps, prev) {
+    const s = this.state;
+    if (!this.photos.size || s.busy || (prevProps === this.props && prev.reading === s.reading && prev.busy === s.busy &&
+        ['good','bad','pg','pb'].every((key) => prev[key]?.photo === s[key]?.photo))) return;
+    // Vẫn có thể mở lại và sửa góp ý đã gửi cho một người khác.
+    const used = new Set([s.reading, s.good?.photo, s.bad?.photo, s.pg?.photo, s.pb?.photo]);
+    for (const draft of Object.values(DRAFT)) {
+      used.add(draft.pg?.photo);
+      used.add(draft.pb?.photo);
+    }
+    for (const url of this.photos.keys()) if (!used.has(url)) this.releasePhoto(url);
+  }
+  componentWillUnmount() {
+    clearTimeout(this.tt);
+    clearTimeout(this.advance);
+    for (const url of this.photos.keys()) this.releasePhoto(url);
+  }
+  later(fn, ms) { this.advance = setTimeout(fn, ms); }
   now() {
     const p = this.props || {};
     return { ...BASE, ...(p.startScreen ? { scr: p.startScreen } : {}), ...(DEMOS[p.demo] || {}), ...this.state };
   }
-  goto(scr, enter, extra) { this.setState({ scr, enter, ...(scr === 'peer' ? {} : { redo: null }), ...(extra || {}) }); }
-  say(toast) { this.setState({ toast }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 2400); this.timers.push(this.tt); }
-  send(key, done) { if (this.now().busy) return; this.setState({ busy: key }); const s = this.now(), w = { login: () => act.login(s), self: () => act.self(s), peer: () => act.peer(s), fix: () => act.fix(s), skip: () => act.skip(s), survey: () => act.survey(s, WAIT), idea: () => act.idea(s, ['Nhanh hơn', 'Ít sai hơn', 'Đỡ tốn tiền', 'Đỡ bực'][s.gain]), meet: () => act.meet(s.picks) }[key];
-    (this.props.demo ? new Promise((r) => setTimeout(r, 500)) : w()).then(() => { this.setState({ busy: '' }); done(); if (!this.props.demo && ['login', 'idea', 'self', 'fix'].includes(key)) this.props.reload(); }).catch((e) => { this.setState({ busy: '' }); this.say(e.message); }); }
+  goto(scr, enter, extra) { this.setState({ scr, enter, reading: '', ...(scr === 'peer' ? {} : { redo: null }), ...(extra || {}) }); }
+  say(toast) { this.setState({ toast }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  async send(key, done) {
+    if (this.sending || this.state.reading) return;
+    const s = this.now();
+    const write = {
+      login: () => act.login(s), self: () => act.self(s), peer: () => act.peer(s),
+      fix: () => act.fix(s), skip: () => act.skip(s), survey: () => act.survey(s, WAIT),
+      idea: () => act.idea(s, ['Nhanh hơn', 'Ít sai hơn', 'Đỡ tốn tiền', 'Đỡ bực'][s.gain]),
+      meet: () => act.meet(s.picks)
+    }[key];
+    this.sending = true;
+    this.setState({ busy: key, toast: '' });
+    try {
+      if (this.props.demo) await new Promise((resolve) => setTimeout(resolve, 500));
+      else await write();
+      done();
+      if (!this.props.demo && ['login', 'idea', 'self', 'fix'].includes(key)) await this.props.reload();
+    } catch (e) {
+      this.say(e.message || 'Không gửi được.');
+    } finally {
+      this.sending = false;
+      this.setState({ busy: '' });
+    }
+  }
   look(s, T) { s.picked ? this.goto('me', 'sb') : this.goto('consent', 'sf', { theme: T, picked: true }); }
   next(mates, msg) { const nx = MATES.find((m) => !mates[m]); this.goto(nx ? 'peer' : 'hub', nx ? 'sf' : 'sb', { mates, ...(nx ? { mate: nx, pg: {}, pb: {}, side: 0, pDir: '', shakeAt: '' } : {}) }); this.say(nx ? msg : 'Xong cả nhóm. Cảm ơn bạn.'); }
   renderVals() {
@@ -130,8 +214,10 @@ export default class Employee extends React.Component {
     const shakeCls = (at) => (s.shakeAt === at ? (s.shake % 2 ? 'ka' : 'kb') : '');
     const T = s.theme || (this.props && this.props.theme) || 'B', isC = T === 'C', go = {};
     ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'results', 'hub', 'inbox', 'meet', 'confirm', 'kaizen', 'kform'].forEach((k) => { go[k] = () => this.goto(k, TAB_OF[k] && TAB_OF[s.scr] && TAB_OF[k] !== TAB_OF[s.scr] ? 'st' : 'sf'); });
+    go.kform = () => this.goto('kform', 'sf', { fromResults: s.scr === 'results' });
+    const cycleOpen = !!DAYS[0], surveyActive = !!L.opens;
     const inst = go.install; go.install = () => { this.run(act.agree); inst(); }; const out = go.login; go.login = () => { this.run(async () => { await act.logout(); this.props.reload(); }); out(); };
-    go.self = () => this.goto('self', 'sf', !s.selfDone && (s.kept === 0 || !HAS_PROMISE) ? { step: 2, sub: 0, shakeAt: '' } : s.selfDone ? { step: 2, sub: 0, shakeAt: '' } : { sub: 0, shakeAt: '' });
+    go.self = () => !cycleOpen ? go.hub() : this.goto('self', 'sf', !s.selfDone && (s.kept === 0 || !HAS_PROMISE) ? { step: 2, sub: 0, shakeAt: '' } : s.selfDone ? { step: 2, sub: 0, shakeAt: '' } : { sub: 0, shakeAt: '' });
     const v = {}; ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'meet', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview'].forEach((k) => { v[k] = s.scr === k; });
 
     const WARNED = (head, body, at) => ({ at: at === undefined ? 2 : at, ok: false, bg: WARN, head, body });
@@ -148,23 +234,23 @@ export default class Employee extends React.Component {
       if (!mate && !x.wit) return WARNED('Chưa có người xác nhận', 'Chọn một người biết việc này.');
       return { ok: true, bg: OK, head: '', body: '' };
     };
-    const block = (key, o) => { const x = s[key], put = (o2) => set({ [key]: { ...x, ...o2 } }), out = !!x.other, q = (x.find || '').trim().toLowerCase(); return { ...o, id: key, head: o.head || (o.good ? 'Ưu điểm của ' : 'Nhược điểm của ') + o.mate,
-      text: x.text || '', setText: (e) => put({ text: e.target.value }), day: x.day || '', setDay: (e) => put({ day: e.target.value }), photo: x.photo || '', noPhoto: !x.photo, setPhoto: (e) => { const f = e.target.files && e.target.files[0]; if (f) put({ photo: URL.createObjectURL(f) }); },
+    const block = (key, o) => { const x = s[key], j = judge(x, o.good, o.mate), put = (o2) => set({ [key]: { ...x, ...o2 } }), out = !!x.other, q = (x.find || '').trim().toLowerCase(); return { ...o, id: key, head: o.head || (o.good ? 'Ưu điểm của ' : 'Nhược điểm của ') + o.mate,
+      text: x.text || '', setText: (e) => put({ text: e.target.value }), day: x.day || '', setDay: (e) => put({ day: e.target.value }), photo: this.photos.get(x.photo) || x.photo, reading: !!s.reading, setPhoto: (e) => this.pickPhoto(key, e.target),
       needWit: !o.mate, other: out, find: x.find || '', setFind: (e) => put({ find: e.target.value }),
       people: [...MATES.map((label) => ({ label, ...paint(!out && x.wit === label), pick: () => put({ wit: label, other: false }) })), { label: out && x.wit ? x.wit : 'Người khác', ...paint(out), pick: () => put({ other: true, wit: '', find: '' }) }],
       found: out && q ? PHONG.filter((p) => p.toLowerCase().includes(q)).slice(0, 6).map((label) => ({ label, ...paint(x.wit === label), pick: () => put({ wit: label }) })) : [],
-      j: judge(x, o.good, o.mate), tell: s.shakeAt === key && !judge(x, o.good, o.mate).ok, shake: shakeCls(key) }; };
+      j, tell: s.shakeAt === key && !j.ok, shake: shakeCls(key) }; };
 
     const n = s.i + 1, opts = n <= 18 ? AGREE : n <= 23 ? OFTEN : WAIT;
     const step = s.step, anim = (p) => p + (s.flip % 2 ? 'a' : 'b');
     const gate = (key, good, mate, done) => { const j = judge(s[key], good, mate), max = mate ? 3 : 4; return j.ok ? done() : nudge(key); };
-    const move = (to) => set({ sub: 0, shakeAt: '', step: to, flip: s.flip + 1, sDir: to > step ? 'f' : 'b' });
+    const move = (to) => set({ reading: '', sub: 0, shakeAt: '', step: to, flip: s.flip + 1, sDir: to > step ? 'f' : 'b' });
     const then = s.then.trim();
     const pj = !then ? { ok: false, bg: 'var(--trk)', head: 'Một lời hứa là đủ', body: 'Chọn việc mình tự làm được, không phải chờ người khác.' }
       : VAGUE.test(then) ? { ok: false, bg: WARN, head: 'Còn chung chung', body: 'Cụ thể là làm gì khác đi? Gọi ai, gửi gì, trước mấy ngày?' }
       : s.iff.trim().length < 5 ? { ok: false, bg: WARN, head: 'Thiếu phần "nếu"', body: 'Khi nào thì bạn sẽ làm việc này?' }
       : { ok: true, bg: OK, head: 'Đủ cụ thể', body: 'Cuối tháng trả lời được ngay là đã làm hay chưa.' };
-    const selfBlock = step === 2
+    const selfBlock = !v.self || (step !== 2 && step !== 3) ? null : step === 2
       ? block('good', { good: true, head: 'Ưu điểm của mình kỳ này', ph: 'Hỏi lại báo giá cao hơn lần trước, nhà cung cấp giảm về giá cũ', noneLabel: 'Kỳ này chưa có ưu điểm đáng kể', none: () => move(3) })
       : block('bad', { head: 'Nhược điểm của mình kỳ này', ph: 'Nộp hồ sơ thanh toán mà quên kiểm C/O', noneLabel: 'Kỳ này chưa có nhược điểm đáng kể', none: () => move(4) });
     const nextSelf = () => {
@@ -175,7 +261,7 @@ export default class Employee extends React.Component {
       this.send('self', () => { const nx = MATES.find((m) => !s.mates[m]); this.goto(nx && !s.selfDone ? 'peer' : 'hub', 'sf', { selfDone: true, returned: false, mate: nx || s.mate, pg: {}, pb: {}, side: 0, pDir: '', shakeAt: '' }); this.say(nx && !s.selfDone ? 'Đã nộp tự phê. Giờ tới phê bình nhóm.' : 'Đã lưu.'); });
     };
     const filled = (x) => !!((x.text || '').trim() || x.photo || x.day);
-    const turn = (side) => set({ sub: 0, shakeAt: '', side, flip: s.flip + 1, pDir: side ? 'f' : 'b' });
+    const turn = (side) => set({ reading: '', sub: 0, shakeAt: '', side, flip: s.flip + 1, pDir: side ? 'f' : 'b' });
     const sendPeer = () => {
       const m = s.mate, key = s.side ? 'pb' : 'pg', send = () => {
         if (s.redo) return this.send('fix', () => { RET = RET.slice(1); this.goto('hub', 'sb', { redo: null, pg: {}, pb: {}, returned: RET.length > 0 }); this.say('Đã gửi bản viết lại.'); });
@@ -202,38 +288,41 @@ export default class Employee extends React.Component {
     const look = (x) => { const no = x.st === -1, done = x.st === 3, on = !!s.votes[x.id]; return { ...x, ...paint(on), status: (no ? 'Không làm' : STAGES[x.st]) + (no ? ':' : ','), aria: 'Trạng thái: ' + (no ? 'Không làm' : STAGES[x.st]), tone: no ? RED : done ? GREEN : NAVY,
       bars: [0, 1, 2, 3].map((k) => ({ bg: no ? 'var(--trk)' : k <= x.st ? (done ? GREEN : NAVY) : 'var(--trk)' })), canVote: !no && !done,
       voteLabel: on ? (x.n ? 'Bạn và ' + x.n + ' người cũng gặp' : 'Bạn cũng gặp') : 'Tôi cũng gặp (' + x.n + ')', vote: () => { set({ votes: { ...s.votes, [x.id]: !on } }); this.run(() => act.vote(x.id, !on)); }, open: () => this.goto('kview', 'sf', { kid: x.id }) }; };
-    const allIdeas = [...s.mine, ...IDEAS];
+    const allIdeas = v.kaizen || v.kview ? [...s.mine, ...IDEAS] : [];
     const keep = [() => true, (x) => x.st >= 0 && x.st < 3, (x) => x.st === 3 || x.st === -1][s.kTab];
     const tab = TAB_OF[s.scr], order = ['home', 'survey', 'hub', 'kaizen', 'me'];
-    const task = (title, note, done, open, hot) => ({ title, note, done, todo: !done, open, bg: hot && !done ? 'var(--hot)' : 'var(--rb)', fg: INK });
 
     return {
-      v, go, enter: s.enter, th: { A: T === 'A', B: T === 'B', C: isC, AB: !isC }, cls: T + ' ' + (isC ? (s.scr === 'self' ? ['', '', 'yel', 'pin', ''][step] : s.scr === 'peer' ? (s.side ? 'pin' : 'min') : s.scr === 'question' ? 'sky' : s.scr === 'caught' ? 'yel' : '') : ''),
+      v, go, shake: s.shake, busy: s.busy, reading: !!s.reading,
+      scrollKey: v.self ? 'self:' + step : v.peer ? 'peer:' + s.mate + ':' + s.side : v.question ? 'question:' + s.i : v.kaizen ? 'kaizen:' + s.kTab : s.scr,
+      restoreScroll: s.enter === 'sb' || s.enter === 'st' || v.kaizen || (v.self && s.sDir === 'b') || (v.peer && !!s.pDir),
+      enter: s.enter, th: { A: T === 'A', B: T === 'B', C: isC, AB: !isC }, cls: T + ' ' + (isC ? (s.scr === 'self' ? ['', '', 'yel', 'pin', ''][step] : s.scr === 'peer' ? (s.side ? 'pin' : 'min') : s.scr === 'question' ? 'sky' : s.scr === 'caught' ? 'yel' : '') : ''),
       lastPromise: LAST_PROMISE, lookName: LOOKS[T].name, keepLook: () => { this.run(() => act.style(T)); this.look(s, T); }, oldLook: () => s.picked ? this.goto('me', 'sb') : this.goto('consent', 'sf', { theme: T, picked: true }),
-      looks: ['B', 'A', 'C'].map((k) => ({ ...LOOKS[k], on: T === k, back: T === k ? 'var(--sel)' : '#F5F6FA', ring: T === k ? 'inset 0 0 0 3px ' + NAVY : 'none', pick: () => set({ theme: k, enter: '' }) })),
+      looks: v.style && ['B', 'A', 'C'].map((k) => ({ ...LOOKS[k], on: T === k, back: T === k ? 'var(--sel)' : '#F5F6FA', ring: T === k ? 'inset 0 0 0 3px ' + NAVY : 'none', pick: () => set({ theme: k, enter: '' }) })),
       sub0: true, sub1: s.sub === 1, sub2: s.sub === 2, sub3: s.sub === 3, sub4: s.sub === 4, askKept: s.keptAt !== 'home' || s.kept === null, subAnim: s.sDir ? anim(s.sDir) : '', pTell: s.shakeAt === 'promise' && !pj.ok, navCols: 'repeat(5, minmax(0, 1fr))', navW: '20%', toast: s.toast,
-      back: () => s.scr === 'question' ? (s.i ? set({ i: s.i - 1, flip: s.flip + 1, qDir: 'b' }) : this.goto('survey', 'sb')) : s.sub > 0 && (s.scr === 'self' || s.scr === 'peer') ? set({ sub: s.sub - 1, flip: s.flip + 1, sDir: 'b', shakeAt: '' }) : s.scr === 'self' && step > (HAS_PROMISE ? 1 : 2) ? move(step - 1) : this.goto(BACK[s.scr] || 'home', 'sb'),
+      back: () => this.hold || this.sending ? undefined : s.scr === 'question' ? (s.i ? set({ i: s.i - 1, flip: s.flip + 1, qDir: 'b' }) : this.goto('survey', 'sb')) : s.sub > 0 && (s.scr === 'self' || s.scr === 'peer') ? set({ sub: s.sub - 1, flip: s.flip + 1, sDir: 'b', shakeAt: '' }) : s.scr === 'self' && step > (HAS_PROMISE ? 1 : 2) ? move(step - 1) : this.goto(s.scr === 'kform' && s.fromResults ? 'results' : BACK[s.scr] || 'home', 'sb'),
       email: s.email, setEmail: type('email'), pass: s.pass, setPass: type('pass'),
       login: () => this.send('login', () => this.props.demo && this.goto('style', 'sf', { picked: false })), loginLabel: s.busy === 'login' ? 'Đang đăng nhập' : 'Đăng nhập',
       allow: () => { this.goto('home', 'sf'); this.say('Thông báo sẽ chạy ở bản sau.'); },
       rules: [{ a: 'Khảo sát tháng', b: 'Không gắn tên. Số liệu gộp cả Phòng, không tách theo nhóm.' }, { a: 'Tự phê', b: 'Admin và người bạn nhờ xác nhận đọc được, kèm tên bạn. Buổi họp nhóm chỉ thấy bản gộp.' }, { a: 'Phê bình người khác', b: 'Người nhận và admin đọc được nội dung. App không hiện tên bạn.' }, { a: 'Admin trả lại phiếu', b: 'Nếu không rõ việc, thiếu số hoặc nói về tính cách.' }],
 
       asking: s.kept === null, answered: s.kept !== null,
-      kept: (HAS_PROMISE ? list('kept', ['Đã làm', 'Một phần', 'Chưa làm']) : []).map((x) => ({ ...x, mark: x.on ? 'inset 0 -2px 0 #0E1230' : 'none', tone: s.kept === null || x.on ? '#0E1230' : '#8A8EA6', cbg: x.on ? '#FFD447' : '#FFFFFF' })), unkeep: () => set({ kept: null, why: null }),
+      kept: (cycleOpen && HAS_PROMISE ? list('kept', ['Đã làm', 'Một phần', 'Chưa làm']) : []).map((x) => ({ ...x, mark: x.on ? 'inset 0 -2px 0 #0E1230' : 'none', tone: s.kept === null || x.on ? '#0E1230' : GREY, cbg: x.on ? '#FFD447' : '#FFFFFF' })), unkeep: () => set({ kept: null, why: null }),
       keptReply: ['Tốt. Đã ghi vào phiếu tự phê kỳ này.', 'Đã ghi. Phiếu tự phê sẽ hỏi vướng ở đâu.', 'Đã ghi. Phiếu tự phê sẽ hỏi vướng ở đâu.'][s.kept] || '',
-      todo: [
-        { title: 'Tự phê', short: s.selfDone ? 'xong' : 'còn ' + L.left + ' ngày', done: s.selfDone, open: go.self, ic: D_ICON.hub, col: '#D9480F', tile: '#FFD447', span: 'span 2', big: s.selfDone ? 'Xong' : String(L.left), bigs: s.selfDone ? '48px' : '88px', small: s.selfDone ? 'chạm để sửa' : 'ngày nữa hết hạn' },
-        { title: 'Góp ý cho nhóm', short: (MATES.length - left) + ' trên ' + MATES.length, done: !left, open: go.hub, ic: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M3 19c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5M16 14.5c2.3 0 4.2 1.5 4.7 4.5', col: '#0B8A5F', tile: '#9BE8C8', span: 'auto', big: (MATES.length - left) + '/' + MATES.length, bigs: '40px', small: 'người' },
-        { title: 'Khảo sát', short: s.surveyDone ? 'xong' : 'tới ' + L.svEnd, done: s.surveyDone, open: go.survey, ic: D_ICON.survey, col: '#D9760A', tile: '#FFB7CB', span: 'auto', big: s.surveyDone ? 'Xong' : '4', bigs: '40px', small: s.surveyDone ? 'cảm ơn bạn' : 'phút' }
+      cycleOpen, surveyActive, demo: this.props.demo, canMeet: ISSUES.length > 0 && L.meet !== 'chưa có lịch',
+      todo: v.home && [
+        { title: 'Tự phê', short: !cycleOpen ? L.cyc : s.selfDone ? 'xong' : 'còn ' + L.left + ' ngày', done: s.selfDone, open: go.self, ic: D_ICON.hub, col: '#D9480F', tile: '#FFD447', span: 'span 2', big: !cycleOpen ? '' : s.selfDone ? 'Xong' : String(L.left), bigs: s.selfDone ? '48px' : '88px', small: !cycleOpen ? L.cyc : s.selfDone ? 'chạm để sửa' : 'ngày nữa hết hạn' },
+        { title: 'Góp ý cho nhóm', short: !cycleOpen ? L.cyc : !MATES.length ? 'Nhóm trống' : (MATES.length - left) + ' trên ' + MATES.length, done: !left, open: go.hub, ic: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M3 19c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5M16 14.5c2.3 0 4.2 1.5 4.7 4.5', col: '#0B8A5F', tile: '#9BE8C8', span: 'auto', big: !cycleOpen || !MATES.length ? '' : (MATES.length - left) + '/' + MATES.length, bigs: '40px', small: !cycleOpen ? L.cyc : !MATES.length ? 'Nhóm trống' : 'người' },
+        { title: 'Khảo sát', short: !surveyActive ? L.svEnd : s.surveyDone ? 'xong' : 'tới ' + L.svEnd, done: s.surveyDone, open: go.survey, ic: D_ICON.survey, col: '#D9760A', tile: '#FFB7CB', span: 'auto', big: !surveyActive ? '' : s.surveyDone ? 'Xong' : '4', bigs: '40px', small: !surveyActive ? L.svEnd : s.surveyDone ? 'cảm ơn bạn' : 'phút' }
       ].map((t) => ({ ...t, sc: t.done ? GREEN : GREY })),
       promises: PROMISES || [], L, min: (s.redo ? s.redo.days : DAYS)[0], max: (s.redo ? s.redo.days : DAYS)[1], isRedo: !!s.redo, peerTitle: s.redo ? 'Viết lại, kỳ ' + s.redo.span : 'Phê bình, kỳ ' + L.cyc, back1: RET[0] ? { t: 'Admin nhờ viết lại ' + (RET[0].good ? 'ưu điểm' : 'nhược điểm') + (RET[0].self ? ' của bạn' : ' viết cho ' + RET[0].name), why: RET[0].why } : {}, isAdmin: s.isAdmin, itemText: Q[ITEM],
-      toggles: ['Mở kỳ và sắp hết hạn', 'Nhắc lời hứa giữa kỳ', 'Có góp ý mới', 'Đề xuất được trả lời'].map((label, k) => { const on = !s.off[k]; return { label, on, bg: on ? NAVY : 'var(--line2)', x: on ? 'translateX(22px)' : 'translateX(0px)', flip: () => { const off = { ...s.off, [k]: on }; set({ off }); this.run(() => act.notify(off)); } }; }),
+      toggles: v.me && ['Mở kỳ và sắp hết hạn', 'Nhắc lời hứa giữa kỳ', 'Có góp ý mới', 'Đề xuất được trả lời'].map((label, k) => { const on = !s.off[k]; return { label, on, bg: on ? NAVY : 'var(--line2)', x: on ? 'translateX(22px)' : 'translateX(0px)', flip: () => { const off = { ...s.off, [k]: on }; set({ off }); this.run(() => act.notify(off)); } }; }),
       waiting: s.waiting, wait: () => set({ waiting: !s.waiting }), waitBg: s.waiting ? OK : SOFT, waitFg: INK, waitLabel: s.waiting ? 'Sẽ báo bạn khi dùng được' : 'Báo tôi khi dùng được',
 
       surveyOpen: !s.surveyDone, surveyDone: s.surveyDone, startSurvey: () => { this.t0 = Date.now(); this.goto('question', 'sf', { i: 0, ans: {}, ms: {}, fix: [], strikes: 0 }); },
       qNum: n, qLabel: 'Câu ' + n + ' trên 25', qBar: 'scaleX(' + n / 25 + ')', qAnim: s.qDir ? anim(s.qDir) : '',
       qLead: n === 25 ? 'Câu cuối' : s.fix.length ? 'Đọc lại câu này' : 'Trong tháng vừa qua', qText: Q[s.i] || '', qScale: n <= 23, qPick: n === 24, qOpen: n === 25,
-      qOpts: (n <= 24 ? opts : []).map((label, k) => ({ label, ...paint(s.ans[s.i] === k), w: (isC ? 80 + k * 5 : 68 + k * 8) + '%', pick: () => {
+      qOpts: v.question && (n <= 24 ? opts : []).map((label, k) => ({ label, ...paint(s.ans[s.i] === k), w: (isC ? 80 + k * 5 : 68 + k * 8) + '%', pick: () => {
         if (this.hold) return; this.hold = true; const ans = { ...s.ans, [s.i]: k }, ms = { ...s.ms, [s.i]: s.fix.length ? 9999 : Date.now() - (this.t0 || 0) }; set({ ans });
         this.later(() => { this.hold = false; this.t0 = Date.now(); step2(ans, ms, s.fix); }, 240); } })),
       dots: shown.map((k, x) => ({ x: (7 + x * 86 / Math.max(1, shown.length - 1)) + '%', y: (74 - s.ans[k] * 14) + '%' })),
@@ -243,36 +332,37 @@ export default class Employee extends React.Component {
       redo, redoLabel: c.fix ? 'Đọc lại ' + c.fix.length + ' câu' : 'Làm lại từ câu ' + ((c.from || 0) + 1),
       wish: s.wish, setWish: type('wish'), wishOn: s.wishOn, wishBg: s.wishOn ? NAVY : 'var(--card)', flipWish: () => set({ wishOn: !s.wishOn }),
       sendLabel: s.busy === 'survey' ? 'Đang nộp' : 'Nộp khảo sát', sendSurvey: () => this.send('survey', () => this.goto('survey', 'sf', { surveyDone: true })),
-      scores: (SCORES || [['Việc đa dạng, phải suy nghĩ', 3.5], ['Được tự quyết', 3.7], ['Được hỗ trợ, thấy việc có ích', 3.6], ['Khối lượng vừa sức', 3.2], ['Rõ việc, biết kết quả', 2.8]]).map(([label, x]) => ({ label, text: String(x).replace('.', ','), width: (x / 5 * 100) + '%', bg: x < 3 ? 'var(--amb)' : NAVY, w: x < 3 ? 600 : 400 })),
+      scores: v.results && (SCORES || [['Việc đa dạng, phải suy nghĩ', 3.5], ['Được tự quyết', 3.7], ['Được hỗ trợ, thấy việc có ích', 3.6], ['Khối lượng vừa sức', 3.2], ['Rõ việc, biết kết quả', 2.8]]).map(([label, x]) => ({ label, text: String(x).replace('.', ','), width: (x / 5 * 100) + '%', bg: x < 3 ? 'var(--amb)' : NAVY, w: x < 3 ? 600 : 400 })),
 
-      selfTodo: !s.selfDone, selfDone: s.selfDone, peerHint: s.selfDone ? 'Mỗi người một ưu điểm, một nhược điểm, đều phải là việc có thật.' : 'Nộp tự phê xong thì chạm vào từng người để viết.',
-      mates: MATES.map((name) => { const st = s.mates[name]; return { name, initial: name[0], bg: st ? OK : SOFT, fg: st ? GREEN : NAVY, tone: st === 'Đã gửi' ? GREEN : s.selfDone && !st ? NAVY : GREY, note: st || (s.selfDone ? 'Viết góp ý' : 'Chưa mở'),
+      selfTodo: cycleOpen && !s.selfDone, selfDone: cycleOpen && s.selfDone, peerHint: !cycleOpen ? 'Kỳ chưa mở' : !MATES.length ? 'Nhóm trống' : s.selfDone ? 'Mỗi người một ưu điểm, một nhược điểm, đều phải là việc có thật.' : 'Nộp tự phê xong thì chạm vào từng người để viết.',
+      mates: v.hub && cycleOpen && MATES.map((name) => { const st = s.mates[name]; return { name, initial: name[0], bg: st ? OK : SOFT, fg: st ? GREEN : NAVY, tone: st === 'Đã gửi' ? GREEN : s.selfDone && !st ? NAVY : GREY, note: st || (s.selfDone ? 'Viết góp ý' : 'Chưa mở'),
         open: () => s.selfDone ? this.goto('peer', 'sf', { mate: name, redo: null, pg: {}, pb: {}, ...DRAFT[name], side: 0, pDir: '', shakeAt: '' }) : this.say('Nộp tự phê trước rồi mới phê bình người khác.') }; }),
       stepLabel: 'Bước ' + step + ' trên 4', marks: [1, 2, 3, 4].map((k) => ({ x: k <= step ? 'scaleX(1)' : 'scaleX(0)' })), sAnim: s.sDir ? anim(s.sDir) : '',
       step1: step === 1, stepPoint: step === 2 || step === 3, step4: step === 4, askWhy: s.kept === 1 || s.kept === 2, whys: list('why', ['Quên', 'Không gặp tình huống đó', 'Vướng bên khác']),
-      selfBlocks: [selfBlock], iff: s.iff, setIf: type('iff'), then: s.then, setThen: type('then'), pj, pShake: shakeCls('promise'),
+      selfBlocks: selfBlock ? [selfBlock] : [], iff: s.iff, setIf: type('iff'), then: s.then, setThen: type('then'), pj, pShake: shakeCls('promise'),
       nextSelf, selfLabel: s.busy === 'self' ? 'Đang nộp' : step === 4 ? 'Nộp tự phê' : step === 1 && s.kept === null ? 'Chọn một câu trả lời' : 'Tiếp',
-      mate: s.mate, peerBlocks: [s.side ? block('pb', { mate: s.mate, ph: 'Gửi Kho lịch dỡ hàng trễ, Kho không xếp được người' }) : block('pg', { mate: s.mate, good: true, ph: 'Gọi lại hãng tàu ngay khi lịch đổi, lô không bị lưu bãi' })],
+      mate: s.mate, peerBlocks: v.peer && [s.side ? block('pb', { mate: s.mate, ph: 'Gửi Kho lịch dỡ hàng trễ, Kho không xếp được người' }) : block('pg', { mate: s.mate, good: true, ph: 'Gọi lại hãng tàu ngay khi lịch đổi, lô không bị lưu bãi' })],
       sides: ['Ưu điểm', 'Nhược điểm'].map((label, k) => ({ label, ...paint(s.side === k), pick: () => turn(k) })), pAnim: s.pDir ? anim(s.pDir) : '',
       sendPeer, peerLabel: s.busy === 'peer' || s.busy === 'fix' ? 'Đang gửi' : s.redo ? 'Gửi bản viết lại' : s.side ? 'Gửi góp ý cho ' + s.mate : filled(s.pg) ? 'Tiếp, sang nhược điểm' : 'Chưa có ưu điểm, sang nhược điểm',
       returned: s.returned, fixIt: () => { const f = RET[0]; this.goto('peer', 'sf', { redo: f, mate: f.name, pg: f.good ? f.form : {}, pb: f.good ? {} : f.form, side: f.good ? 0 : 1, pDir: '', shakeAt: '' }); },
       proofs: [['Ưu điểm', s.good, 'đã xác nhận', GREEN], ['Nhược điểm', s.bad, 'chưa xác nhận', GREY]].map(([label, x, state, tone]) => ({ label, state: x.wit ? x.wit + ' ' + state : 'Không có kỳ này', tone: x.wit ? tone : GREY })),
       askLeft: Object.keys(s.asks).length < ASKS.length, askTitle: (ASKS.length - Object.keys(s.asks).length) + ' việc chờ bạn xác nhận',
-      asks: ASKS.map((a, k) => ({ ...a, opts: ['Đúng, có việc này', 'Không đúng', 'Tôi không biết'].map((label, o) => ({ label, ...paint(s.asks[k] === o), pick: () => { set({ asks: { ...s.asks, [k]: o } }); this.run(() => act.confirm(k, o)); this.say(o === 0 ? 'Đã xác nhận cho ' + a.who + '.' : 'Đã chuyển admin xem lại.'); } })) })),
+      asks: v.confirm && ASKS.map((a, k) => ({ ...a, opts: ['Đúng, có việc này', 'Không đúng', 'Tôi không biết'].map((label, o) => ({ label, ...paint(s.asks[k] === o), pick: () => { set({ asks: { ...s.asks, [k]: o } }); this.run(() => act.confirm(k, o)); this.say(o === 0 ? 'Đã xác nhận cho ' + a.who + '.' : 'Đã chuyển admin xem lại.'); } })) })),
+      skipLabel: s.busy === 'skip' ? 'Đang gửi' : 'Kỳ này chưa làm chung với ' + s.mate,
       skipPeer: () => this.send('skip', () => { this.next({ ...s.mates, [s.mate]: 'Bỏ qua' }, 'Đã bỏ qua ' + s.mate + ' kỳ này.'); }),
-      inbox: INBOX.map((g, k) => ({ ...g, kind: g.good ? 'Ưu điểm' : 'Nhược điểm', tint: g.good ? OK : WARN, opts: ['Đúng', 'Không đúng'].map((label, o) => ({ label, ...paint(s.rate[k] === o), pick: () => { set({ rate: { ...s.rate, [k]: o } }); if (o < 2) this.run(() => act.rate(k, o)); if (o) this.say(o === 1 ? 'Admin sẽ xem lại góp ý này.' : 'Đã nhờ người viết sửa, không lộ tên.'); } })) })),
-      issues: ISSUES.map(([text, note], k) => { const p = paint(s.picks.includes(k)); return { text, note, ...p, line: p.on ? 'var(--on)' : NAVY, flip: () => p.on ? set({ picks: s.picks.filter((x) => x !== k) }) : s.picks.length < 3 ? set({ picks: [...s.picks, k] }) : this.say('Chỉ chọn tối đa 3 việc.') }; }),
+      inbox: v.inbox && INBOX.map((g, k) => ({ ...g, kind: g.good ? 'Ưu điểm' : 'Nhược điểm', tint: g.good ? OK : WARN, opts: ['Đúng', 'Không đúng'].map((label, o) => ({ label, ...paint(s.rate[k] === o), pick: () => { set({ rate: { ...s.rate, [k]: o } }); if (o < 2) this.run(() => act.rate(k, o)); if (o) this.say(o === 1 ? 'Admin sẽ xem lại góp ý này.' : 'Đã nhờ người viết sửa, không lộ tên.'); } })) })),
+      issues: v.meet && ISSUES.map(([text, note], k) => { const p = paint(s.picks.includes(k)); return { text, note, ...p, line: p.on ? 'var(--on)' : NAVY, flip: () => p.on ? set({ picks: s.picks.filter((x) => x !== k) }) : s.picks.length < 3 ? set({ picks: [...s.picks, k] }) : this.say('Chỉ chọn tối đa 3 việc.') }; }),
       lockLabel: s.busy === 'meet' ? 'Đang chốt' : s.picks.length ? 'Chốt ' + s.picks.length + ' việc' : 'Chọn việc cần sửa', lock: () => s.picks.length ? this.send('meet', () => { this.goto('hub', 'sb'); this.say('Đã chốt. App nhắc lại vào 31/12.'); }) : this.say('Chọn ít nhất một việc.'),
 
       kTabs: ['Tất cả', 'Đang xử lý', 'Có kết quả'].map((label, k) => { const on = s.kTab === k; return { label, on, weight: on ? 700 : 500, fg: on ? NAVY : GREY, line: on ? 'inset 0 -4px 0 ' + NAVY : 'none', pick: () => set({ kTab: k }) }; }),
-      ideas: allIdeas.filter(keep).map(look), kv: look(allIdeas.find((x) => x.id === s.kid) || IDEAS[0] || { id: '', title: '', st: 0, note: '', n: 0, why: '', gain: '', reply: '' }),
+      ideas: v.kaizen ? allIdeas.filter(keep).map(look) : [], kv: v.kview && look(allIdeas.find((x) => x.id === s.kid) || IDEAS[0] || { id: '', title: '', st: 0, note: '', n: 0, why: '', gain: '', reply: '' }),
       problem: s.problem, setProblem: type('problem'), idea: s.idea, setIdea: (e) => set({ idea: e.target.value, ideaMissing: false }), gains: list('gain', ['Nhanh hơn', 'Ít sai hơn', 'Đỡ tốn tiền', 'Đỡ bực']),
       anon: s.anon, anonBg: s.anon ? NAVY : 'var(--card)', flipAnon: () => set({ anon: !s.anon }), ideaMissing: s.ideaMissing, kShake: shakeCls('idea'), ideaLabel: s.busy === 'idea' ? 'Đang gửi' : 'Gửi đề xuất',
       sendIdea: () => { if (!s.idea.trim()) { set({ ideaMissing: true, shake: s.shake + 1, shakeAt: 'idea' }); return; }
         this.send('idea', () => { this.goto('kaizen', 'sb', { kTab: 0, idea: '', problem: '', gain: null, mine: [{ id: 'm' + s.mine.length, title: s.idea.trim(), st: 0, note: 'còn 7 ngày để trả lời', n: 0, why: s.problem.trim() || 'Chưa ghi', gain: ['Nhanh hơn', 'Ít sai hơn', 'Đỡ tốn tiền', 'Đỡ bực'][s.gain] || 'Chưa chọn', reply: 'Chưa trả lời. Hạn là 7 ngày kể từ hôm nay.' }, ...s.mine] }); this.say('Đã gửi đề xuất.'); }); },
 
       showNav: !!tab, tabX: 'translateX(' + Math.max(0, order.indexOf(tab)) * 100 + '%)',
-      tabs: [['home', T === 'B' ? 'Hôm nay' : 'Trang chủ'], ['survey', 'Khảo sát'], ['hub', 'Góp ý'], ['kaizen', 'Kaizen'], ['me', 'Cài đặt']].map(([id, label], k) => { const on = tab === id; return { label, ca: on ? '#2233CC' : '#6A6E80', cb: on ? '#0E1230' : '#5C607A', cc: on ? '#16123A' : '#FFFFFF', d: D_ICON[id], cur: on ? 'page' : 'false', w: on ? 700 : 500, c: on ? NAVY : 'var(--mut)', fill: on && (id === 'home' || id === 'hub') ? NAVY : 'none', cls: on && s.enter ? 'i' + k : '', pick: () => s.scr !== id && this.goto(id, on ? 'sb' : 'st') }; })
+      tabs: tab && [['home', T === 'B' ? 'Hôm nay' : 'Trang chủ'], ['survey', 'Khảo sát'], ['hub', 'Góp ý'], ['kaizen', 'Kaizen'], ['me', 'Cài đặt']].map(([id, label], k) => { const on = tab === id; return { label, ca: on ? '#2233CC' : '#6A6E80', cb: on ? '#0E1230' : '#5C607A', cc: on ? '#16123A' : '#FFFFFF', d: D_ICON[id], cur: on ? 'page' : 'false', w: on ? 700 : 500, c: on ? NAVY : 'var(--mut)', fill: on && (id === 'home' || id === 'hub') ? NAVY : 'none', cls: on && s.enter ? 'i' + k : '', pick: () => s.scr !== id && this.goto(id, on ? 'sb' : 'st') }; })
     };
   }
 }
