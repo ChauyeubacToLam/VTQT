@@ -11,85 +11,69 @@ export const TIPS = {
  "Tính đa dạng của công việc": {
   "theory": "Theo Hackman và Oldham (1976), công việc dùng nhiều kỹ năng khác nhau giúp người làm thấy việc của mình có ý nghĩa hơn. Campion và McClelland (1993) phân biệt hai cách mở rộng: hiểu thêm các khâu trước và sau thì có lợi, còn chỉ giao thêm đầu việc cùng loại thì dễ gây quá tải. Luân chuyển công việc giúp phát triển kỹ năng (Campion, Cheraskin và Stevens, 1994), và Parker (1998) cho thấy người được làm việc rộng hơn tự tin nhận thêm vai trò mới.",
   "do": [
-   "Cho người làm theo một lô hàng trọn từ báo giá tới thông quan, thay vì chỉ làm một khâu.",
-   "Luân chuyển có kế hoạch giữa các mảng nhập khẩu, mua nội địa và theo dõi nhà cung cấp, kèm người hướng dẫn.",
-   "Giao việc cần xử lý vấn đề, như đàm phán hay gỡ lô hàng bị vướng, cho người đang chỉ làm việc lặp lại.",
-   "Tổ chức buổi chia sẻ ngắn trong Phòng về quy định mới, như thông tư hải quan hay cách áp mã HS.",
-   "Lập bảng kỹ năng của từng người để biết ai có thể làm thêm mảng nào."
+   "Tăng mức đa dạng kỹ năng mà công việc đòi hỏi, một trong năm đặc điểm cốt lõi tạo nên ý nghĩa công việc (Hackman và Oldham, 1976).",
+   "Ưu tiên mở rộng theo chiều kiến thức, tức hiểu thêm các khâu liên quan, hơn là mở rộng theo số lượng nhiệm vụ (Campion và McClelland, 1993).",
+   "Xem luân chuyển công việc là một cách phát triển kỹ năng và hiểu biết về tổ chức (Campion, Cheraskin và Stevens, 1994).",
+   "Tạo điều kiện để người làm đảm nhận vai trò rộng hơn, qua đó tăng sự tự tin với nhiệm vụ mới (Parker, 1998)."
   ],
   "dont": [
-   "Không coi việc giao thêm đầu việc cùng loại là mở rộng công việc.",
-   "Không luân chuyển đột ngột vào mùa cao điểm hoặc khi chưa có thời gian học.",
-   "Không giữ một người mãi ở một mảng chỉ vì người đó quen tay nhất.",
-   "Không đánh giá người mới chuyển mảng theo chuẩn của người làm lâu năm ngay tháng đầu."
+   "Tránh mở rộng công việc chỉ bằng cách cộng thêm nhiệm vụ cùng loại, vì cách này tăng gánh nặng mà không tăng ý nghĩa (Campion và McClelland, 1993).",
+   "Tránh luân chuyển khi chưa có thời gian học, vì chi phí học ban đầu có thể làm giảm năng suất (Campion, Cheraskin và Stevens, 1994).",
+   "Tránh tăng yêu cầu của công việc mà không tăng nguồn lực đi kèm, vì đây là con đường dẫn tới kiệt sức (Bakker và Demerouti, 2007)."
   ]
  },
  "Mức độ tự chủ": {
   "theory": "Tổng hợp của Humphrey, Nahrgang và Morgeson (2007) cho thấy quyền tự chủ là một trong những đặc điểm gắn chặt nhất với mức độ hài lòng và gắn bó. Theo Karasek (1979), áp lực cao đi kèm ít quyền quyết định là tổ hợp dễ gây căng thẳng nhất. Breaugh (1985) tách tự chủ thành ba phần: cách làm, thời điểm làm và tiêu chí đánh giá. Theo thuyết tự quyết của Deci và Ryan (2000), tự chủ là một nhu cầu cơ bản của động lực làm việc.",
   "do": [
-   "Viết rõ những quyết định người làm được tự quyết, như chọn hãng tàu trong khung giá, và những việc cần duyệt.",
-   "Đặt hạn mức duyệt theo giá trị đơn hàng; đơn dưới hạn mức không cần trình.",
-   "Giao việc theo kết quả cần đạt và hạn chót, để người làm tự chọn cách làm.",
-   "Để mỗi người tự sắp xếp thứ tự việc trong ngày.",
-   "Hỏi ý kiến người làm trước khi đổi quy trình liên quan tới họ."
+   "Mở rộng quyền tự quyết ở ba khía cạnh: phương pháp làm, thời điểm làm và tiêu chí đánh giá (Breaugh, 1985).",
+   "Cân bằng mức yêu cầu với quyền kiểm soát, vì yêu cầu cao đi kèm quyền kiểm soát cao tạo ra công việc chủ động thay vì căng thẳng (Karasek, 1979).",
+   "Đáp ứng nhu cầu tự chủ để nuôi dưỡng động lực nội tại (Deci và Ryan, 2000).",
+   "Gắn quyền tự chủ với trách nhiệm về kết quả, vì tự chủ là nguồn gốc của cảm nhận trách nhiệm (Hackman và Oldham, 1976)."
   ],
   "dont": [
-   "Không duyệt lại từng email hay từng bước nhỏ.",
-   "Không giao trách nhiệm mà không giao quyền đi kèm.",
-   "Không đảo quyết định của người làm trước mặt đối tác khi chưa trao đổi với họ.",
-   "Không vừa tăng áp lực thời gian vừa siết thêm thủ tục duyệt."
+   "Tránh môi trường kiểm soát chặt, vì kiểm soát bên ngoài làm suy giảm động lực nội tại (Deci và Ryan, 2000).",
+   "Tránh tăng yêu cầu đồng thời thu hẹp quyền quyết định, tổ hợp gây căng thẳng cao nhất (Karasek, 1979).",
+   "Tránh coi tự chủ là yếu tố phụ, vì tự chủ là một trong những đặc điểm công việc gắn chặt nhất với sự hài lòng và gắn bó (Humphrey, Nahrgang và Morgeson, 2007)."
   ]
  },
  "Hỗ trợ và ý nghĩa công việc": {
   "theory": "Mô hình yêu cầu và nguồn lực công việc (Bakker và Demerouti, 2007) xem sự hỗ trợ của đồng nghiệp và cấp trên là nguồn lực giúp giảm tác động của áp lực. Theo Karasek và Theorell (1990), thiếu hỗ trợ khiến áp lực công việc nặng nề hơn. Grant (2008) cho thấy người làm thấy rõ việc của mình giúp ích cho ai thì bền bỉ và làm tốt hơn, phù hợp với yếu tố tầm quan trọng của công việc trong mô hình của Hackman và Oldham (1976).",
   "do": [
-   "Cho người làm biết lô hàng họ xử lý phục vụ chuyền nào, đơn hàng nào.",
-   "Kể lại cho cả Phòng khi việc của một người giúp tránh dừng chuyền hay tiết kiệm chi phí.",
-   "Ghép người mới với một người hướng dẫn trong một đến hai tháng đầu.",
-   "Có kênh hỏi nhanh khi vướng, có người trả lời trong ngày.",
-   "Quản lý trực tiếp làm việc với bộ phận khác khi người làm bị chặn."
+   "Tăng nguồn lực xã hội, tức hỗ trợ từ đồng nghiệp và cấp trên, để giảm tác động của áp lực (Bakker và Demerouti, 2007).",
+   "Kết nối người làm với những người hưởng lợi từ công việc của họ để tăng ý nghĩa cảm nhận (Grant, 2008).",
+   "Làm rõ tầm quan trọng của công việc đối với người khác và tổ chức (Hackman và Oldham, 1976).",
+   "Duy trì ghi nhận và phản hồi tích cực như một nguồn lực giúp tăng sự gắn kết với công việc (Schaufeli và Bakker, 2004)."
   ],
   "dont": [
-   "Không để người làm một mình xử lý xung đột với bộ phận khác.",
-   "Không chỉ khen thành tích chung của Phòng mà bỏ qua người trực tiếp làm.",
-   "Không trả lời kiểu tự tìm hiểu khi người làm hỏi.",
-   "Không chỉ xuất hiện khi có lỗi."
+   "Tránh để người làm thiếu hỗ trợ khi áp lực cao và ít quyền kiểm soát, tổ hợp có rủi ro sức khỏe lớn nhất (Karasek và Theorell, 1990).",
+   "Tránh để công việc bị tách rời khỏi kết quả cuối cùng, khiến người làm không thấy việc của mình có ích cho ai (Grant, 2008)."
   ]
  },
  "Khối lượng công việc": {
   "theory": "Theo mô hình yêu cầu và nguồn lực công việc (Bakker và Demerouti, 2007), khi yêu cầu vượt quá nguồn lực trong thời gian dài thì nguy cơ kiệt sức tăng. LePine, Podsakoff và LePine (2005) phân biệt áp lực thử thách, như hạn gấp, với áp lực cản trở, như thủ tục rườm rà hay phải chờ người khác; loại thứ hai làm giảm hiệu quả rõ hơn. Sonnentag và Fritz (2007) nhấn mạnh việc được nghỉ ngơi thật sự ngoài giờ làm để phục hồi.",
   "do": [
-   "Liệt kê các việc gây cản trở, như chờ ký, nhập liệu trùng, hỏi lại thông tin thiếu, rồi xử lý từng việc.",
-   "Chuẩn hóa mẫu chứng từ và danh mục kiểm tra hồ sơ để giảm làm lại.",
-   "Xem khối lượng theo từng người, không theo trung bình nhóm, và chia lại khi một người ôm quá nhiều lô.",
-   "Có người dự phòng cho mỗi đầu việc chính khi nghỉ phép.",
-   "Báo trước các đợt cao điểm như cuối tháng, cuối năm, mùa hàng về.",
-   "Thống nhất thời hạn nhận yêu cầu với Planning và Kho."
+   "Cân bằng yêu cầu công việc với nguồn lực tương ứng (Bakker và Demerouti, 2007).",
+   "Ưu tiên giảm áp lực cản trở, như thủ tục rườm rà hay vai trò không rõ, trước khi giảm áp lực thử thách (LePine, Podsakoff và LePine, 2005).",
+   "Bảo đảm thời gian phục hồi ngoài giờ làm, gồm cả việc tách rời tâm lý khỏi công việc (Sonnentag và Fritz, 2007).",
+   "Theo dõi sớm các dấu hiệu kiệt sức như mệt mỏi kéo dài và thái độ hoài nghi với công việc (Maslach, Schaufeli và Leiter, 2001)."
   ],
   "dont": [
-   "Không nhắn việc ngoài giờ, trừ trường hợp khẩn đã thống nhất trước.",
-   "Không dùng tăng ca làm cách xử lý lâu dài.",
-   "Không giao việc mới khi chưa bỏ bớt hoặc lùi hạn việc cũ.",
-   "Không đánh giá người làm theo số giờ ngồi ở văn phòng.",
-   "Không thêm bước báo cáo hay xin duyệt khi không rõ ai dùng tới."
+   "Tránh đánh đồng mọi áp lực là xấu, vì áp lực thử thách vừa phải có thể thúc đẩy động lực (LePine, Podsakoff và LePine, 2005).",
+   "Tránh để vai trò mơ hồ hoặc mâu thuẫn, một nguồn căng thẳng độc lập với khối lượng việc (Rizzo, House và Lirtzman, 1970)."
   ]
  },
  "Mục tiêu và phản hồi": {
   "theory": "Theo Locke và Latham (2002), mục tiêu cụ thể đi kèm phản hồi thường xuyên giúp kết quả tốt hơn mục tiêu chung chung kiểu cố gắng hết sức. Hackman và Oldham (1976) cho rằng phản hồi đến từ chính công việc có tác dụng mạnh hơn phản hồi chỉ đến từ cấp trên. Kluger và DeNisi (1996) lưu ý khoảng một phần ba trường hợp phản hồi làm kết quả kém đi, nhất là khi phản hồi nhắm vào con người thay vì vào việc.",
   "do": [
-   "Đặt cho mỗi người hai đến ba chỉ tiêu đo được trong tháng, như tỷ lệ lô thông quan đúng hạn hay số hồ sơ bị Kế toán trả.",
-   "Mô tả thế nào là làm tốt cho từng đầu việc bằng ví dụ cụ thể.",
-   "Phản hồi trong vài ngày sau sự việc, không dồn tới cuối kỳ.",
-   "Cho mỗi người tự xem số liệu kết quả của mình mà không phải hỏi.",
-   "Chuyển phản hồi của Kho, Kế toán, Planning về đúng người làm.",
-   "Báo lại lý do khi mục tiêu thay đổi giữa chừng."
+   "Đặt mục tiêu cụ thể và có độ thử thách vừa phải (Locke và Latham, 2002).",
+   "Kết hợp mục tiêu với phản hồi về tiến độ, vì mục tiêu thiếu phản hồi kém hiệu quả (Locke và Latham, 2002).",
+   "Thiết kế công việc để phản hồi đến từ chính công việc (Hackman và Oldham, 1976).",
+   "Tập trung phản hồi vào nhiệm vụ và cách làm (Kluger và DeNisi, 1996).",
+   "Phản hồi kịp thời và từ nguồn mà người làm tin cậy (Ilgen, Fisher và Taylor, 1979)."
   ],
   "dont": [
-   "Không nhận xét tính cách hay thái độ chung chung.",
-   "Không so sánh người này với người khác trước cả nhóm.",
-   "Không chỉ góp ý khi có lỗi.",
-   "Không đặt nhiều mục tiêu mâu thuẫn, như vừa nhanh nhất vừa rẻ nhất, mà không nói cái nào ưu tiên.",
-   "Không gắn ngay chỉ tiêu với thưởng phạt khi chưa thống nhất cách đo."
+   "Tránh đặt mục tiêu khó khi người làm chưa có năng lực hay chiến lược để đạt, nhất là với nhiệm vụ phức tạp (Locke và Latham, 2002).",
+   "Tránh đặt quá nhiều mục tiêu cùng lúc hoặc mục tiêu mâu thuẫn nhau, vì chúng tranh nhau sự chú ý và nỗ lực (Locke và Latham, 2002)."
   ]
  }
 };
