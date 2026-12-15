@@ -51,11 +51,10 @@ test('không ai ghi thẳng vào bảng, không tự lên admin', async () => {
   await as('linh', `update people set notify = '{"cycle":false}' where id = '${U.ha}'`);
   assert.equal((await db.query('select notify from people where id = $1', [U.ha])).rows[0].notify.cycle, true);
 });
-test('tự phê: chặn thiếu ảnh, ngày ngoài kỳ, viết ngắn, tự làm chứng; người khác nhóm xác nhận được', async () => {
+test('tự phê: chặn ngày ngoài kỳ, viết ngắn, tự làm chứng; người khác nhóm xác nhận được', async () => {
   await no(phe('linh', 'dung'), /Nộp tự phê trước/);
   await no(tuPhe('linh', 'ha', { photo: '../linh.jpg' }), /photo/);
   await no(tuPhe('linh', 'ha', { happened_on: '2020-01-01' }), /ngoài kỳ/);
-  await no(tuPhe('linh', 'ha', { photo: null }), /Thiếu ảnh/);
   await no(tuPhe('linh', 'ha', { what: 'ngắn' }), /check constraint/);
   await no(tuPhe('linh', 'linh'), /người khác/);
   await no(tuPhe('linh', 'la'), /người khác/); await tuPhe('linh', 'an');
@@ -172,6 +171,11 @@ test('F12: không gửi được chữ quá dài hay lựa chọn lạ, không m
   const k = (await db.query('insert into cycles (starts_on, ends_on) values (today() - 1, today() + 9) returning id')).rows[0].id, s = (await db.query("insert into surveys (month, closes_on, results_on) values (date_trunc('month', today())::date, today() + 31, today() + 32) returning id")).rows[0].id;
   const nop = async (n, o) => as(n, 'select submit_self($1,$2,null,$3,$4)', [k, await v({ witness: U.ha, ...o }), 'hàng về mà thiếu C/O', 'nhắn xin bản nháp trước 3 ngày']);
   await no(nop('dung', { photo: ANH }), /duplicate key/); await no(nop('dung', { what: 'x'.repeat(1001) }), /check constraint/); await nop('dung');
+  // không ai chứng kiến thì để trống người xác nhận; tự chọn mình thì không được
+  await nop('dung', { witness: null }); assert.equal((await db.query('select count(*)::int n from entries where cycle_id = $1 and is_self and responder_id is null', [k])).rows[0].n, 1);
+  await no(nop('dung', { witness: U.dung }), /người khác/);
+  // không có ảnh vẫn nộp được
+  await nop('dung', { photo: null }); assert.equal((await db.query('select count(*)::int n from entries where cycle_id = $1 and is_self and photo is null', [k])).rows[0].n, 1);
   await no(as('linh', 'select submit_survey($1,$2,$3)', [s, phieu(), 'Chữ tự bịa']), /check constraint/);
   await no(as('linh', 'select send_idea($1)', ['x'.repeat(501)]), /check constraint/);
   await no(as('linh', 'update people set notify = $1 where id = $2', [JSON.stringify(Array.from({ length: 500 }, (_, i) => i)), U.linh]), /check constraint/);

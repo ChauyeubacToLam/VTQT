@@ -20,7 +20,7 @@ const fetchAll = async () => {
 class Guard extends React.Component {
   state = {};
   static getDerivedStateFromError(e) { return { e }; }
-  render() { return this.state.e ? <div className="T B wait"><p>Màn này gặp lỗi. Chụp lại rồi gửi admin giúp nhé.<br />{this.state.e.message}</p><button className="p" onClick={() => location.reload()}>Tải lại</button></div> : this.props.children; }
+  render() { return this.state.e ? <div className="T B wait"><p>Đã xảy ra lỗi. Vui lòng chụp màn hình và gửi quản trị viên.<br />{this.state.e.message}</p><button className="p" onClick={() => location.reload()}>Tải lại</button></div> : this.props.children; }
 }
 function App() {
   const [boot, setBoot] = React.useState(null), [err, setErr] = React.useState('');

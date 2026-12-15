@@ -46,7 +46,7 @@ test('database trống và admin chưa có nhóm: màn nào cũng phải vẽ đ
   const thu = async (o) => {
     const b = await api.load(), a = await adm.loadAdmin(); E.setData(b.data); A.setAdmin(a);
     for (const theme of ['A', 'B', 'C']) {
-      for (const scr of ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'meet', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview']) ve(E.default, { init: { ...b.state, scr, theme } }, `${o} ${theme} ${scr}`);
+      for (const scr of ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview']) ve(E.default, { init: { ...b.state, scr, theme } }, `${o} ${theme} ${scr}`);
       for (const w of [1280, 390]) for (const startPage of ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more']) { globalThis.innerWidth = w; ve(A.default, { theme, startPage }, `${o} ${theme} admin ${w} ${startPage}`); }
     }
   };

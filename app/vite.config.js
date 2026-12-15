@@ -14,6 +14,6 @@ export default defineConfig(({ mode }) => {
   if (secret(env.VITE_SUPABASE_KEY)) throw new Error('VITE_SUPABASE_KEY đang là key bí mật. Dùng Publishable key (sb_publishable_...).');
   return {
   preview: { headers: Object.fromEntries(headers.map((h) => [h.key, h.value])) },      // npm run preview chạy với đúng header như trên Vercel
-  plugins: [react(), VitePWA({ registerType: 'autoUpdate', manifest: { name: 'Minicooper', short_name: 'Minicooper', lang: 'vi', display: 'standalone', start_url: '/', theme_color: '#FFFFFF', background_color: '#FFFFFF', icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }] } })],
+  plugins: [react(), VitePWA({ registerType: 'autoUpdate', manifest: { name: 'Phòng VTQT', short_name: 'VTQT', lang: 'vi', display: 'standalone', start_url: '/', theme_color: '#FFFFFF', background_color: '#FFFFFF', icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }] } })],
 };
 });
