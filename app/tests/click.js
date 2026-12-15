@@ -61,7 +61,7 @@ export default async function run(style = '') {
   const top = main.scrollTop;
   await hit('Góp ý bạn nhận được', 350); await hit('Quay lại', 350);
   ok('giữ vị trí cuộn nhóm', Math.abs(el.querySelector('main').scrollTop - top) < 2);
-  await hit('Khảo sát', 300); await hit('Tôi sẽ đọc kỹ', 300); for (let i = 0; i < 8; i++) await hit('Đồng ý', 350); ok('bắt bấm bừa', has('Khoan'));
+  await hit('Khảo sát', 300); await hit('Tôi sẽ đọc kỹ', 300); for (let i = 0; i < 9 && !has('Khoan'); i++) await hit('Đồng ý', 350); ok('bắt bấm bừa', has('Khoan'));
   await hit('Làm lại', 300); await hit('Câu trước', 300);
   await hit('Kaizen', 300); await hit('Đề xuất', 300); await fill('kd', 'Gửi lịch lô về mỗi sáng'); await hit('Gửi đề xuất', 80);
   ok('chặn gửi Kaizen lặp', find('Đang gửi')?.disabled);

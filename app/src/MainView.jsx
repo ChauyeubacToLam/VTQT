@@ -181,7 +181,7 @@ export default function MainView({ r }) {
 <header style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: '10px', padding: '54px 12px 8px' }}>
 <button className={'p'} onClick={r.back} disabled={busy} aria-label={'Câu trước'} style={{ width: '44px', height: '44px', border: '0', background: 'transparent', display: 'grid', placeItems: 'center' }}><svg aria-hidden={'true'} width={'24'} height={'24'} viewBox={'0 0 24 24'} fill={'none'} stroke={'var(--ac)'} strokeWidth={'3'}><path d={'m15 5-7 7 7 7'} /></svg></button>
 <div role={'img'} aria-label={r.qLabel} style={{ flex: '1', height: 'var(--mh)', background: 'var(--trk)', overflow: 'hidden' }}><div className={'bar'} style={{ height: 'var(--mh)', background: 'var(--ac)', transform: r.qBar }}></div></div>
-<span style={{ width: '52px', textAlign: 'right', paddingRight: '8px', fontSize: '15px', fontVariantNumeric: 'tabular-nums' }}>{r.qNum}{'/25'}</span>
+<span style={{ width: '52px', textAlign: 'right', paddingRight: '8px', fontSize: '15px', fontVariantNumeric: 'tabular-nums' }}>{r.qNum}{'/' + r.qTotal}</span>
 </header>
 <main className={r.qAnim} style={{ flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '20px 20px 34px', overflowY: 'auto' }}>
 <div>

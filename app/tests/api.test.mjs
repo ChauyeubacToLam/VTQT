@@ -76,8 +76,8 @@ test('người được nhờ xác nhận; admin trả phiếu; người viết 
 });
 test('khảo sát: 5 phiếu thì có kết quả, câu 24 ghi đúng', async () => {
   const W = ['Planning', 'Log', 'Kho', 'IQC', 'Kế toán', 'ERP', 'Người duyệt', 'Nhà cung cấp', 'Không chờ ai'];
-  const ans = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, i === 23 ? 4 : (i * 7) % 5])); ans[10] = 3;
-  for (const n of ['linh', 'ha', 'dung', 'mai', 'quan']) { me(n); await api.load(); await api.act.survey({ ans, wish: n === 'ha' ? 'Planning ghi rõ chuyền nào cần' : '', wishOn: true }, W); }
+  me('linh'); const ord = [...(await api.load()).data.FORM.map((x) => x - 1).reverse(), 23, 24], ans = Object.fromEntries(ord.map((q, p) => [p, q === 23 ? 4 : q === 10 ? 3 : (q * 7) % 5]));
+  for (const n of ['linh', 'ha', 'dung', 'mai', 'quan']) { me(n); await api.load(); await api.act.survey({ ord, ans, wish: n === 'ha' ? 'Planning ghi rõ chuyền nào cần' : '', wishOn: true }, W); }
   me('linh'); assert.equal((await api.load()).state.surveyDone, true);
   await db.query('update surveys set closes_on = today() - 1, results_on = today()');
   me('sep'); const a = await adm.loadAdmin(); assert.equal(a.H.dims.length, 5); assert.deepEqual([a.H.wait[0].l, a.H.wait[0].n], ['Kế toán', 5]); assert.equal((await api.load()).data.SCORES.length, 5);

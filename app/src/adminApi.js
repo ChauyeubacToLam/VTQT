@@ -1,15 +1,17 @@
 import { sb, rpc, ok, dm, span, DIMS, resultHead } from './api.js';
 let X = {};
 const day = 864e5, p2 = (n) => String(n).padStart(2, '0'), num = (x) => String(x).replace('.', ','), ST = { new: null, looking: 0, trying: 1, done: 2, no: 3 };
+// ponytail: ngưỡng 0,5 điểm ước theo ~25 phiếu thang 5 (dao động ngẫu nhiên giữa hai tháng khoảng ±0,45). Phòng đông hơn nhiều thì hạ ngưỡng.
+const move = (d, m) => (d = Math.round(d * 10) / 10, Math.abs(d) < 0.5) ? 'chưa đổi so với tháng ' + m : (d > 0 ? 'tăng ' : 'giảm ') + num(Math.abs(d).toFixed(1)) + ' so với tháng ' + m;
 const at = (t) => { const d = new Date(t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ', ' + d.getHours() + ':' + p2(d.getMinutes()); };
 export const NONE = 'Chưa vào nhóm';
 
 export async function loadAdmin() {
   const today = await rpc('today');
-  const [people, groups, cycles, surveys, board] = (await Promise.all([sb.from('people').select('*').order('name'), sb.from('groups').select('*').order('name'), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(2), sb.from('surveys').select('*').lte('month', today).order('month', { ascending: false }).limit(3), sb.rpc('idea_board')])).map(ok);
+  const [people, groups, cycles, surveys, board] = (await Promise.all([sb.from('people').select('*').order('name'), sb.from('groups').select('*').order('name'), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(2), sb.from('surveys').select('*').lte('month', today).order('month', { ascending: false }).limit(4), sb.rpc('idea_board')])).map(ok);
   const cur = cycles[0], sv = surveys[0], done = surveys.filter((s) => s.results_on <= today), ids = cycles.map((c) => c.id);
-  const [prog, meets, entries, rec, res, old] = await Promise.all([cur ? rpc('admin_progress', { p_cycle: cur.id }) : [], sb.from('meetings').select('*').in('cycle_id', ids).then(ok), sb.from('entries').select('*').in('cycle_id', ids).order('happened_on', { ascending: false }).then(ok),
-    sv ? sb.from('survey_receipts').select('person_id').eq('survey_id', sv.id).then(ok) : [], done[0] ? rpc('survey_results', { p_survey: done[0].id }) : { ready: false }, done[1] ? rpc('survey_results', { p_survey: done[1].id }) : { ready: false }]);
+  const [prog, meets, entries, rec, res, old, old2] = await Promise.all([cur ? rpc('admin_progress', { p_cycle: cur.id }) : [], sb.from('meetings').select('*').in('cycle_id', ids).then(ok), sb.from('entries').select('*').in('cycle_id', ids).order('happened_on', { ascending: false }).then(ok),
+    sv ? sb.from('survey_receipts').select('person_id').eq('survey_id', sv.id).then(ok) : [], done[0] ? rpc('survey_results', { p_survey: done[0].id }) : { ready: false }, done[1] ? rpc('survey_results', { p_survey: done[1].id }) : { ready: false }, done[2] ? rpc('survey_results', { p_survey: done[2].id }) : { ready: false }]);
   const url = {}; if (entries.length) (ok(await sb.storage.from('evidence').createSignedUrls(entries.map((e) => e.photo), 3600))).forEach((u) => { url[u.path] = u.signedUrl; });
   const name = {}; people.forEach((p) => { name[p.id] = people.filter((q) => q.name === p.name).length > 1 ? p.name + ' ' + p.id.slice(0, 3) : p.name; });
   const gname = Object.fromEntries(groups.map((g) => [g.id, g.name])), by = Object.fromEntries(people.map((p) => [p.id, p])), active = people.filter((p) => p.active), ended = (id) => cycles.find((c) => c.id === id).ends_on < today;
@@ -33,7 +35,8 @@ export async function loadAdmin() {
       all: { n: sum('people'), self: sum('self_done') + ' / ' + sum('people'), peer: sum('peer_done') + ' / ' + sum('peer_total'), ok: sum('confirmed') + ' / ' + sum('asked') },
       kz: wait.length ? 'Trả lời ' + wait.length + ' đề xuất Kaizen' : 'Không có đề xuất nào chờ', kzSub: !wait.length ? 'Đã trả lời hết' : due < 0 ? 'Có đề xuất đã quá hạn' : 'Gấp nhất còn ' + due + ' ngày', mt: noMeet.length ? 'Đặt lịch họp cho ' + (noMeet.length === 1 ? 'nhóm ' + noMeet[0].name : noMeet.length + ' nhóm') : 'Nhóm nào cũng đã có lịch họp', mtSub: noMeet.length ? 'Họp sau khi kỳ đóng' : '',
       svTitle: sv ? 'Khảo sát công ty tháng ' + +sv.month.slice(5, 7) : 'Chưa có khảo sát', svLine: rec.length + ' trên ' + active.length + ' người đã nộp', svPct: Math.min(100, rec.length / Math.max(1, active.length) * 100) + '%', grpLine: groups.length + ' nhóm, ' + active.length + ' người', groups: groups.map((g) => g.name),
-      head: resultHead(res), resSub: res.ready ? 'Khảo sát tháng ' + +done[0].month.slice(5, 7) + ', ' + res.answered + ' trên ' + res.people + ' người trả lời, gộp cả Phòng. Thang 1 tới 5.' : '', dims: res.ready ? DIMS.map(([l, k]) => ({ l, x: num(res.dims[k]), prev: old.ready ? 'tháng ' + +done[1].month.slice(5, 7) + ': ' + num(old.dims[k]) : '', pct: res.dims[k] * 20 + '%' })) : [],
+      head: resultHead(res), resSub: res.ready ? 'Khảo sát tháng ' + +done[0].month.slice(5, 7) + ', ' + res.answered + ' trên ' + res.people + ' người trả lời, gộp cả Phòng. Thang 1 tới 5.' : '', dims: res.ready ? DIMS.map(([l, k]) => ({ l, x: num(res.dims[k]), prev: old.ready ? move(res.dims[k] - old.dims[k], +done[1].month.slice(5, 7)) : '', pct: res.dims[k] * 20 + '%',
+        split: res.split[k][1] + ' đồng ý, ' + res.split[k][0] + ' không đồng ý' + (old.ready && old2.ready ? '. Trung bình 3 tháng ' + num(((res.dims[k] + old.dims[k] + old2.dims[k]) / 3).toFixed(1)) : '') })) : [],
       wait: res.ready ? Object.entries(res.waiting).sort((a, b) => b[1] - a[1]).map(([l, k]) => ({ l, n: k, pct: k / top * 100 + '%' })) : [],
       month, days: Array.from({ length: n }, (_, k) => k + 1), opens: sv ? 'Mở kết quả ' + dm(sv.results_on) : '', meets: meetDays.map((d) => ({ l: 'Họp nhóm ' + d + '/' + m, col: d + ' / ' + Math.min(n + 1, d + 6) })),
       list: [['1 tới 15', 'Phê và tự phê, kỳ 1'], ['1 tới 20', 'Khảo sát công ty'], ...meetDays.map((d) => [String(d), 'Họp nhóm']), ['16 tới ' + n, 'Phê và tự phê, kỳ 2'], ['22', 'Mở kết quả khảo sát']],

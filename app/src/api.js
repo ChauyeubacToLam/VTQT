@@ -50,7 +50,7 @@ export async function load() {
   return {
     admin: me.is_admin, theme: STYLE[me.style] || 'B',
     data: {
-      DRAFT, RET,
+      FORM: sv ? sv.items : [], DRAFT, RET,
       MATES: mates.map((p) => names[p.id]), PHONG: rest.map((p) => names[p.id]), LAST_PROMISE: last ? say(last) : 'Kỳ này bạn viết lời hứa đầu tiên.', HAS_PROMISE: !!last, DAYS: cyc ? [cyc.starts_on, cyc.ends_on > today ? today : cyc.ends_on] : ['', ''],
       INBOX: got.map((e) => ({ good: e.is_good, text: e.what, ev: 'Ngày ' + dm(e.happened_on) })), ASKS: asks.map((e) => ({ who: names[e.subject_id], kind: e.is_good ? 'ưu điểm' : 'nhược điểm', text: e.what, fact: 'Ngày ' + dm(e.happened_on) })),
       ISSUES: digest.filter((d) => !d.is_good).map((d) => [d.what, '']), PROMISES: proms.filter((p) => p.cycle_id !== cyc?.id).map((p) => ({ text: say(p), state: ['Đã làm', 'Làm một phần', 'Chưa làm'][OUT[p.outcome]] || 'Chờ bạn trả lời', tone: p.outcome === 'done' ? 'var(--good)' : p.outcome === 'no' ? 'var(--bad)' : 'var(--ac)', when: byC[p.cycle_id] ? 'kỳ ' + span(byC[p.cycle_id]) : '' })),
@@ -72,7 +72,7 @@ export const act = {
   self: async (s) => rpc('submit_self', { p_cycle: X.cyc.id, p_good: await entry(s.good), p_bad: await entry(s.bad), p_if: s.iff, p_then: s.then, p_outcome: ['done', 'part', 'no'][s.kept] || null, p_reason: ['Quên', 'Không gặp tình huống đó', 'Vướng bên khác'][s.why] || null }),
   peer: async (s) => rpc('submit_peer', { p_cycle: X.cyc.id, p_subject: X.id[s.mate], p_good: await entry(s.pg), p_bad: await entry(s.pb) }),
   skip: (s) => rpc('skip_peer', { p_cycle: X.cyc.id, p_subject: X.id[s.mate] }),
-  survey: (s, wait) => rpc('submit_survey', { p_survey: X.sv.id, p_scores: Array.from({ length: 23 }, (_, k) => s.ans[k] + 1), p_waiting: wait[s.ans[23]], p_wish: s.wish, p_to_kaizen: s.wishOn }),
+  survey: (s, wait) => { const sc = Array(23).fill(null); s.ord.forEach((q, p) => { if (q < 23) sc[q] = s.ans[p] + 1; }); return rpc('submit_survey', { p_survey: X.sv.id, p_scores: sc, p_waiting: wait[s.ans[s.ord.indexOf(23)]], p_wish: s.wish, p_to_kaizen: s.wishOn }); },
   idea: (s, gain) => rpc('send_idea', { p_title: s.idea, p_problem: s.problem || null, p_gain: gain || null, p_anonymous: s.anon }),
   vote: async (id, on) => ok(on ? await sb.from('idea_votes').insert({ idea_id: id }) : await sb.from('idea_votes').delete().eq('idea_id', id)),
   confirm: (k, o) => rpc('answer_entry', { p_entry: X.asks[k].id, p_answer: ANS[o] }), rate: (k, o) => rpc('answer_entry', { p_entry: X.got[k].id, p_answer: ANS[o] }),
