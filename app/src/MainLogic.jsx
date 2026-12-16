@@ -61,6 +61,7 @@ function inspect(ans, ms, upto, f) {
 }
 const PLAIN = /(hoàn thành (tốt |xuất sắc )?(các |mọi |những )?(nhiệm vụ|công việc)|được giao|đúng giờ|chấp hành|đi làm đầy đủ)/i;
 const TRAIT = /(lười|thái độ|vô trách nhiệm|ích kỷ|bảo thủ|khó chịu|kém cỏi|tính cách|nể nang|mạnh dạn|rụt rè|nhút nhát|nóng tính|thiếu tự tin|chủ quan)/i;
+const PRAISE = /(nhiệt tình|chăm chỉ|hoàn thành tốt|có trách nhiệm|vui vẻ|hòa đồng|tận tâm|nỗ lực|cố gắng)/i;
 const VAGUE = /(cố gắng|rút kinh nghiệm|cần cải thiện|chú ý hơn|cẩn thận hơn|nỗ lực|nhiệt tình|chăm chỉ|hoàn thành tốt|có trách nhiệm)/i;
 const CODE = /^(PO\d{8}|NMP\d{5})$/i, KINDS = ['Ngày', 'Tiền', 'Số lần', 'Không đo được'], UNITS = ['ngày', 'đồng', 'lần'];
 let PHONG = ['An', 'Bình', 'Cường', 'Giang', 'Hải', 'Khánh', 'Lan', 'Minh', 'Nam', 'Oanh', 'Phúc', 'Sơn', 'Trang', 'Tú', 'Uyên', 'Việt', 'Xuân', 'Yến', 'Đức'], MATES = ['Dũng', 'Hà', 'Mai', 'Quân', 'Thảo', 'Vinh'];
@@ -83,13 +84,15 @@ let ASKS = [
   { who: 'Thảo', kind: 'ưu điểm', text: 'Gọi hãng tàu đổi lịch, lô không phải lưu bãi.', fact: '05/12. Sớm 2 ngày' }
 ];
 let ISSUES = [['Hồ sơ nộp Kế toán thiếu C/O', '4 người nêu, 6 lần bị trả'], ['Báo IQC muộn sau khi hàng về', '3 người nêu'], ['Không báo bên cần hàng khi lô bị trễ', '2 người nêu'], ['PO chờ duyệt quá 5 ngày', '2 người nêu']];
-const D_ICON = { me: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', home: 'M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z', survey: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', hub: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', kaizen: 'M9.5 18h5M10.500 21h3M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z' };
-const TAB_OF = { home: 'home', me: 'me', daily: 'home', survey: 'survey', results: 'survey', hub: 'hub', inbox: 'hub', confirm: 'hub', kaizen: 'kaizen', kview: 'kaizen' };
-const BACK = { daily: 'home', results: 'survey', self: 'hub', peer: 'hub', inbox: 'hub', confirm: 'hub', kform: 'kaizen', kview: 'kaizen' };
+const D_ICON = { me: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', home: 'M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z', survey: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', hub: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', vote: 'M12 3.5l2.6 5.3 5.9.9-4.250 4.100 1 5.800L12 16.900 6.750 19.600l1-5.800L3.500 9.700l5.900-.9z', kaizen: 'M9.5 18h5M10.500 21h3M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z' };
+const TAB_OF = { vote: 'home', home: 'home', me: 'me', daily: 'home', survey: 'survey', results: 'survey', hub: 'hub', inbox: 'hub', confirm: 'hub', kaizen: 'kaizen', kview: 'kaizen' };
+const BACK = { vote: 'home', daily: 'home', results: 'survey', self: 'hub', peer: 'hub', inbox: 'hub', confirm: 'hub', kform: 'kaizen', kview: 'kaizen' };
 const TOPICS = [[{ t: 'Phát hiện sai sót', v: 'phát hiện sai sót', q: 'Sai ở đâu, xử lý thế nào?', e: 'Hóa đơn lệch số lượng, báo nhà cung cấp sửa trước khi nộp Kế toán', k: 0 }, { t: 'Thương lượng được giá', v: 'thương lượng được giá', q: 'Nói gì mà họ giảm?', e: 'So với giá lần trước, họ giảm về mức cũ', k: 1 }, { t: 'Đưa hàng về sớm', v: 'đưa hàng về sớm', q: 'Làm gì để sớm hơn?', e: 'Gửi label trước khi họ đóng hàng', k: 0 }, { t: 'Giúp đồng nghiệp', v: 'giúp đồng nghiệp', q: 'Giúp ai, việc gì?', e: 'Chỉ Vinh cách tính trọng lượng tính cước', k: 2 }, { t: 'Đổi cách làm', v: 'đổi cách làm cho gọn', q: 'Trước làm sao, giờ làm sao?', e: 'Gộp hai file theo dõi thành một', k: 2 }], [{ t: 'Hồ sơ bị trả lại', v: 'để hồ sơ bị trả lại', q: 'Thiếu gì, vì sao sót?', e: 'Thiếu C/O vì không kiểm trước khi nộp', k: 2 }, { t: 'Báo trễ cho bên khác', v: 'báo trễ cho bên khác', q: 'Báo trễ cho ai, chuyện gì?', e: 'Gửi Kho lịch dỡ hàng trễ, Kho không xếp được người', k: 0 }, { t: 'Mua giá cao hơn', v: 'mua giá cao hơn lần trước', q: 'Vì sao không hỏi lại?', e: 'Thấy giá cao mà ngại hỏi, vẫn trình ký', k: 1 }, { t: 'Phải làm lại PO', v: 'phải làm lại PO', q: 'Sai chỗ nào?', e: 'Nhập nhầm đơn vị tính', k: 2 }, { t: 'Thiếu hồ sơ lưu', v: 'lưu thiếu hồ sơ', q: 'Thiếu file gì?', e: 'Chưa lưu biên bản giao nhận lên OneDrive', k: 2 }]];
 const LOOKS = { B: { name: 'Tối giản', note: 'Chữ lớn, nhiều khoảng trống', bg: '#FFFFFF', c1: 'none', c1t: '#0E1230', c2: '#F1F2F9', c3: '#0E1230', h1: '40px', h3: '16px', r: '8px', ff: 'Newsreader, Georgia, serif', fw: 500 }, A: { name: 'Quen thuộc', note: 'Giống các ứng dụng có sẵn trên iPhone', bg: '#F2F3F8', c1: '#FFFFFF', c1t: '#11131F', c2: '#FFFFFF', c3: '#2233CC', h1: '34px', h3: '18px', r: '9px', ff: 'Inter, system-ui, sans-serif', fw: 700 }, C: { name: 'Nhiều màu', note: 'Khối màu lớn, chữ đậm', bg: '#FFFFFF', c1: '#3340F0', c1t: '#FFFFFF', c2: '#FFD447', c3: '#16123A', h1: '40px', h3: '18px', r: '14px', ff: 'Bricolage Grotesque, system-ui, sans-serif', fw: 800 } };
+let RATINGS = [{ m: 'Tháng 11/2026', text: '4 trên 5, tốt', note: 'Đưa lô hàng gấp về sớm hai ngày, chứng từ gửi Log đầy đủ.' }, { m: 'Tháng 10/2026', text: '3 trên 5, đạt yêu cầu', note: '' }];
+let KUDOS = { now: 'Tuần 15/12', week: 'Tuần 15/12 tới 21/12', month: 'Tháng 12', weight: 2, starUsed: false, award: { m: 'Tháng 11', who: 'Hà' }, list: [{ when: 'Tuần 01/12', who: 'Thảo', star: false }, { when: 'Tuần 08/12', who: 'Quân', star: false }] };
 let LAST_PROMISE = 'Nếu còn 3 ngày tới ngày tàu chạy mà chưa có C/O, tôi sẽ gọi thẳng nhà cung cấp.';
-const BASE = { sub: 0, scr: 'home', enter: '', toast: '', busy: '', kept: null, why: null, i: 0, ans: {}, flip: 0, wish: '', wishOn: true, surveyDone: false, step: 1, selfDone: false, good: {}, bad: {}, iff: '', then: '', mate: 'Dũng', mates: {}, pg: {}, pb: {}, shake: 0, shakeAt: '', rate: {}, asks: {}, side: 0, returned: false, strikes: 0, caught: null, fix: [], ms: {}, picks: [], kTab: 0, votes: {}, mine: [], kid: 'b', problem: '', idea: '', gain: null, anon: false, ideaMissing: false, email: '', pass: '', waiting: false, off: {} };
+const BASE = { sub: 0, scr: 'home', enter: '', toast: '', busy: '', kept: null, why: null, i: 0, ans: {}, flip: 0, wish: '', wishOn: true, surveyDone: false, step: 1, selfDone: false, good: {}, bad: {}, iff: '', then: '', mate: 'Dũng', mates: {}, pg: {}, pb: {}, shake: 0, shakeAt: '', rate: {}, asks: {}, side: 0, returned: false, strikes: 0, caught: null, fix: [], ms: {}, picks: [], kTab: 0, votes: {}, mine: [], kid: 'b', problem: '', idea: '', gain: null, anon: false, ideaMissing: false, email: '', pass: '', waiting: false, off: {}, vote: {}, voted: false };
 const PIC = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 132 118%22%3E%3Crect width=%22132%22 height=%22118%22 fill=%22%23D9DCE8%22/%3E%3Cg fill=%22%23fff%22%3E%3Crect x=%2230%22 y=%2214%22 width=%2272%22 height=%2296%22/%3E%3C/g%3E%3Cg fill=%22%239AA0BC%22%3E%3Crect x=%2240%22 y=%2226%22 width=%2240%22 height=%225%22/%3E%3Crect x=%2240%22 y=%2240%22 width=%2252%22 height=%224%22/%3E%3Crect x=%2240%22 y=%2250%22 width=%2252%22 height=%224%22/%3E%3Crect x=%2240%22 y=%2260%22 width=%2234%22 height=%224%22/%3E%3C/g%3E%3C/svg%3E';
 const GOOD1 = { topic: 0, day: '2026-12-04', photo: PIC, text: 'Thấy hóa đơn lệch số lượng, báo nhà cung cấp sửa trước khi nộp Kế toán.', wit: 'Hà' };
 const BAD1 = { topic: 2, day: '2026-12-08', photo: PIC, text: 'Thấy báo giá cao hơn lần trước mà không hỏi lại, vẫn trình ký.', wit: 'Mai' };
@@ -108,7 +111,7 @@ const DEMOS = {
 };
 
 let FORM = [2, 3, 4, 5, 8, 9, 11, 19, 20, 21, 22, 1, 6, 14, 15], DRAFT = {}, RET = [{ id: 0, self: true, good: false, name: 'Linh', why: 'Không rõ việc cụ thể', days: ['2026-12-01', '2026-12-15'], span: '1 tới 15/12', form: BAD1 }], HAS_PROMISE = true, DAYS = ['2026-12-01', '2026-12-15'], PROMISES = null, SCORES = null, ITEM = 6, L = { cyc: '1 tới 15/12', left: 5, end: '15/12', month: 'Tháng 12, mở tới 20/12', svEnd: '20/12', opens: '22/12', past: 'tháng 11', prev: 'Kỳ 16 tới 30/11', who: 'Linh', whoGroup: 'Linh, nhóm Nhập khẩu', head: 'Phòng đang thiếu phản hồi về kết quả làm việc', count: '22 trên 26 người trả lời, gộp cả Phòng. Thang điểm 1 tới 5.', item: 'Câu thấp nhất, 2,3 điểm', wait: 'Kế toán, rồi tới người duyệt.', meet: '16/12 lúc 14:00', got: '4 nhận xét', back: '', backBad: true };
-export const setData = (d) => { ({ FORM, DRAFT, RET, MATES, PHONG, LAST_PROMISE, HAS_PROMISE, DAYS, INBOX, ASKS, ISSUES, PROMISES, IDEAS, SCORES, ITEM, L } = d); };
+export const setData = (d) => { ({ FORM, DRAFT, RET, MATES, PHONG, LAST_PROMISE, HAS_PROMISE, DAYS, INBOX, ASKS, ISSUES, PROMISES, IDEAS, SCORES, ITEM, L, KUDOS, RATINGS } = d); };
 
 // Giữ URL gốc cho api.js. Khung xem trước chỉ rộng 132px, kể cả khi chọn ảnh nhiều megapixel.
 async function thumbnail(file, url) {
@@ -192,6 +195,7 @@ export default class Employee extends React.Component {
     const write = {
       login: () => act.login(s), self: () => act.self(s), peer: () => act.peer(s),
       fix: () => act.fix(s), skip: () => act.skip(s), survey: () => act.survey(s, WAIT),
+      vote: () => act.kudos(s),
       idea: () => act.idea(s, ['Nhanh hơn', 'Ít sai sót', 'Tiết kiệm chi phí', 'Bớt căng thẳng'][s.gain])
     }[key];
     this.sending = true;
@@ -200,7 +204,7 @@ export default class Employee extends React.Component {
       if (this.props.demo) await new Promise((resolve) => setTimeout(resolve, 500));
       else await write();
       done();
-      if (!this.props.demo && ['login', 'idea', 'self', 'fix'].includes(key)) await this.props.reload();
+      if (!this.props.demo && ['login', 'idea', 'self', 'fix', 'vote'].includes(key)) await this.props.reload();
     } catch (e) {
       this.say(e.message || 'Không gửi được.');
     } finally {
@@ -217,12 +221,12 @@ export default class Employee extends React.Component {
     const nudge = (at) => set({ shake: s.shake + 1, shakeAt: at });
     const shakeCls = (at) => (s.shakeAt === at ? (s.shake % 2 ? 'ka' : 'kb') : '');
     const T = s.theme || (this.props && this.props.theme) || 'B', isC = T === 'C', go = {};
-    ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'results', 'hub', 'inbox', 'confirm', 'kaizen', 'kform'].forEach((k) => { go[k] = () => this.goto(k, TAB_OF[k] && TAB_OF[s.scr] && TAB_OF[k] !== TAB_OF[s.scr] ? 'st' : 'sf'); });
+    ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'vote', 'survey', 'results', 'hub', 'inbox', 'confirm', 'kaizen', 'kform'].forEach((k) => { go[k] = () => this.goto(k, TAB_OF[k] && TAB_OF[s.scr] && TAB_OF[k] !== TAB_OF[s.scr] ? 'st' : 'sf'); });
     go.kform = () => this.goto('kform', 'sf', { fromResults: s.scr === 'results' });
     const cycleOpen = !!DAYS[0], surveyActive = !!L.opens;
     const inst = go.install; go.install = () => { this.run(act.agree); inst(); }; const out = go.login; go.login = () => { this.run(async () => { await act.logout(); this.props.reload(); }); out(); };
     go.self = () => !cycleOpen ? go.hub() : this.goto('self', 'sf', !s.selfDone && (s.kept === 0 || !HAS_PROMISE) ? { step: 2, sub: 0, shakeAt: '' } : s.selfDone ? { step: 2, sub: 0, shakeAt: '' } : { sub: 0, shakeAt: '' });
-    const v = {}; ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview'].forEach((k) => { v[k] = s.scr === k; });
+    const v = {}; ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview', 'vote'].forEach((k) => { v[k] = s.scr === k; });
 
     const WARNED = (head, body, at) => ({ at: at === undefined ? 2 : at, ok: false, bg: WARN, head, body });
     const judge = (x, good, mate) => {
@@ -293,6 +297,16 @@ export default class Employee extends React.Component {
       voteLabel: on ? (x.n ? 'Bạn và ' + x.n + ' người cũng gặp' : 'Bạn cũng gặp') : 'Tôi cũng gặp (' + x.n + ')', vote: () => { set({ votes: { ...s.votes, [x.id]: !on } }); this.run(() => act.vote(x.id, !on)); }, open: () => this.goto('kview', 'sf', { kid: x.id }) }; };
     const allIdeas = v.kaizen || v.kview ? [...s.mine, ...IDEAS] : [];
     const keep = [() => true, (x) => x.st >= 0 && x.st < 3, (x) => x.st === 3 || x.st === -1][s.kTab];
+    // Bình chọn: chọn người, ghi việc cụ thể, có thể gắn ngôi sao tháng này.
+    const vt = s.vote || {}, vtx = (vt.text || '').trim(), vOther = !!vt.other, vq = (vt.find || '').trim().toLowerCase(), putV = (o) => set({ vote: { ...vt, ...o } });
+    const vj = !vt.who ? WARNED('Chưa chọn người', 'Chọn một đồng nghiệp trong Phòng.')
+      : !vtx ? WARNED('Chưa có lý do', 'Ghi một việc cụ thể người đó đã làm trong tuần.')
+      : (PLAIN.test(vtx) || PRAISE.test(vtx)) && vtx.length < 60 ? WARNED('Chưa nêu việc cụ thể', 'Ghi rõ người đó đã làm gì, giúp được việc nào.')
+      : vtx.length < (vt.star ? 50 : 20) ? WARNED('Lý do quá ngắn', vt.star ? 'Phiếu có ngôi sao cần ghi rõ hơn, ít nhất 50 ký tự.' : 'Ghi rõ đã làm gì, với ai.')
+      : { ok: true, bg: OK, head: '', body: '' };
+    const sendVote = () => !vj.ok ? nudge('vote') : this.send('vote', () => {
+      KUDOS = { ...KUDOS, list: [...KUDOS.list.filter((x) => x.when !== KUDOS.now), { when: KUDOS.now, who: vt.who, star: !!vt.star }] };
+      this.goto('home', 'sb', { voted: true, shakeAt: '' }); this.say(s.voted ? 'Đã cập nhật phiếu tuần này.' : 'Đã gửi phiếu bình chọn.'); });
     const tab = TAB_OF[s.scr], order = ['home', 'survey', 'hub', 'kaizen', 'me'];
 
     return {
@@ -307,7 +321,7 @@ export default class Employee extends React.Component {
       email: s.email, setEmail: type('email'), pass: s.pass, setPass: type('pass'),
       login: () => this.send('login', () => this.props.demo && this.goto('style', 'sf', { picked: false })), loginLabel: s.busy === 'login' ? 'Đang đăng nhập' : 'Đăng nhập',
       allow: () => { this.goto('home', 'sf'); this.say('Thông báo sẽ có ở phiên bản sau.'); },
-      rules: [{ a: 'Khảo sát tháng', b: 'Ẩn danh. Kết quả chỉ tổng hợp cho cả Phòng, không tách theo nhóm.' }, { a: 'Tự đánh giá', b: 'Quản trị viên và người được nhờ xác nhận xem được, kèm tên bạn. Buổi họp nhóm chỉ xem bản tổng hợp, không kèm tên.' }, { a: 'Nhận xét đồng nghiệp', b: 'Người được nhận xét và quản trị viên xem được nội dung. Không hiện tên người viết.' }, { a: 'Yêu cầu viết lại', b: 'Quản trị viên trả lại nội dung không rõ việc, thiếu minh chứng hoặc nhận xét về tính cách.' }],
+      rules: [{ a: 'Khảo sát tháng', b: 'Ẩn danh. Kết quả chỉ tổng hợp cho cả Phòng, không tách theo nhóm.' }, { a: 'Tự đánh giá', b: 'Quản trị viên và người được nhờ xác nhận xem được, kèm tên bạn. Buổi họp nhóm chỉ xem bản tổng hợp, không kèm tên.' }, { a: 'Nhận xét đồng nghiệp', b: 'Người được nhận xét và quản trị viên xem được nội dung. Không hiện tên người viết.' }, { a: 'Đánh giá hiệu suất', b: 'Trưởng phòng chấm mỗi tháng theo thang 1 đến 5. Bạn xem được điểm của mình khi tháng kết thúc. Đồng nghiệp không xem được.' }, { a: 'Bình chọn', b: 'Quản trị viên xem được người bầu, người được bầu và lý do. Đồng nghiệp không xem được phiếu của bạn.' }, { a: 'Yêu cầu viết lại', b: 'Quản trị viên trả lại nội dung không rõ việc, thiếu minh chứng hoặc nhận xét về tính cách.' }],
 
       asking: s.kept === null, answered: s.kept !== null,
       kept: (cycleOpen && HAS_PROMISE ? list('kept', ['Đã làm', 'Một phần', 'Chưa làm']) : []).map((x) => ({ ...x, mark: x.on ? 'inset 0 -2px 0 #0E1230' : 'none', tone: s.kept === null || x.on ? '#0E1230' : GREY, cbg: x.on ? '#FFD447' : '#FFFFFF' })), unkeep: () => set({ kept: null, why: null }),
@@ -316,9 +330,10 @@ export default class Employee extends React.Component {
       todo: v.home && [
         { title: 'Tự đánh giá', short: !cycleOpen ? L.cyc : s.selfDone ? 'Đã nộp' : 'còn ' + L.left + ' ngày', done: s.selfDone, open: go.self, ic: D_ICON.hub, col: '#D9480F', tile: '#FFD447', span: 'span 2', big: !cycleOpen ? '' : s.selfDone ? 'Xong' : String(L.left), bigs: s.selfDone ? '48px' : '88px', small: !cycleOpen ? L.cyc : s.selfDone ? 'chạm để sửa' : 'ngày còn lại' },
         { title: 'Nhận xét nhóm', short: !cycleOpen ? L.cyc : !MATES.length ? 'Nhóm chưa có ai' : (MATES.length - left) + ' trên ' + MATES.length, done: !left, open: go.hub, ic: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M3 19c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5M16 14.5c2.3 0 4.2 1.5 4.7 4.5', col: '#0B8A5F', tile: '#9BE8C8', span: 'auto', big: !cycleOpen || !MATES.length ? '' : (MATES.length - left) + '/' + MATES.length, bigs: '40px', small: !cycleOpen ? L.cyc : !MATES.length ? 'Nhóm chưa có ai' : 'người' },
-        { title: 'Khảo sát', short: !surveyActive ? L.svEnd : s.surveyDone ? 'Đã nộp' : 'hạn ' + L.svEnd, done: s.surveyDone, open: go.survey, ic: D_ICON.survey, col: '#D9760A', tile: '#FFB7CB', span: 'auto', big: !surveyActive ? '' : s.surveyDone ? 'Xong' : '3', bigs: '40px', small: !surveyActive ? L.svEnd : s.surveyDone ? 'đã nộp' : 'phút' }
+        { title: 'Khảo sát', short: !surveyActive ? L.svEnd : s.surveyDone ? 'Đã nộp' : 'hạn ' + L.svEnd, done: s.surveyDone, open: go.survey, ic: D_ICON.survey, col: '#D9760A', tile: '#FFB7CB', span: 'auto', big: !surveyActive ? '' : s.surveyDone ? 'Xong' : '3', bigs: '40px', small: !surveyActive ? L.svEnd : s.surveyDone ? 'đã nộp' : 'phút' },
+        { title: 'Bình chọn', short: s.voted ? 'Đã bầu tuần này' : 'Chưa bầu tuần này', done: s.voted, open: go.vote, ic: D_ICON.vote, col: '#5B3FD1', tile: '#C9D3FF', span: 'auto', wide: 'span 2', big: s.voted ? 'Xong' : '1', bigs: '40px', small: s.voted ? 'đã bầu tuần này' : 'phiếu tuần này' }
       ].map((t) => ({ ...t, sc: t.done ? GREEN : GREY })),
-      promises: PROMISES || [], L, min: (s.redo ? s.redo.days : DAYS)[0], max: (s.redo ? s.redo.days : DAYS)[1], isRedo: !!s.redo, peerTitle: s.redo ? 'Viết lại, kỳ ' + s.redo.span : 'Nhận xét, kỳ ' + L.cyc, back1: RET[0] ? { t: 'Quản trị viên đề nghị viết lại ' + (RET[0].good ? 'ưu điểm' : 'hạn chế') + (RET[0].self ? ' của bạn' : ' viết cho ' + RET[0].name), why: RET[0].why } : {}, isAdmin: s.isAdmin, itemText: Q[ITEM],
+      ratings: RATINGS || [], promises: PROMISES || [], L, min: (s.redo ? s.redo.days : DAYS)[0], max: (s.redo ? s.redo.days : DAYS)[1], isRedo: !!s.redo, peerTitle: s.redo ? 'Viết lại, kỳ ' + s.redo.span : 'Nhận xét, kỳ ' + L.cyc, back1: RET[0] ? { t: 'Quản trị viên đề nghị viết lại ' + (RET[0].good ? 'ưu điểm' : 'hạn chế') + (RET[0].self ? ' của bạn' : ' viết cho ' + RET[0].name), why: RET[0].why } : {}, isAdmin: s.isAdmin, itemText: Q[ITEM],
       toggles: v.me && ['Mở kỳ và sắp hết hạn', 'Nhắc cam kết giữa kỳ', 'Có nhận xét mới', 'Đề xuất được phản hồi'].map((label, k) => { const on = !s.off[k]; return { label, on, bg: on ? NAVY : 'var(--line2)', x: on ? 'translateX(22px)' : 'translateX(0px)', flip: () => { const off = { ...s.off, [k]: on }; set({ off }); this.run(() => act.notify(off)); } }; }),
       waiting: s.waiting, wait: () => set({ waiting: !s.waiting }), waitBg: s.waiting ? OK : SOFT, waitFg: INK, waitLabel: s.waiting ? 'Sẽ báo khi có tính năng này' : 'Báo tôi khi có tính năng này',
 
@@ -362,6 +377,11 @@ export default class Employee extends React.Component {
       sendIdea: () => { if (!s.idea.trim()) { set({ ideaMissing: true, shake: s.shake + 1, shakeAt: 'idea' }); return; }
         this.send('idea', () => { this.goto('kaizen', 'sb', { kTab: 0, idea: '', problem: '', gain: null, mine: [{ id: 'm' + s.mine.length, title: s.idea.trim(), st: 0, note: 'còn 7 ngày để phản hồi', n: 0, why: s.problem.trim() || 'Chưa ghi', gain: ['Nhanh hơn', 'Ít sai sót', 'Tiết kiệm chi phí', 'Bớt căng thẳng'][s.gain] || 'Chưa chọn', reply: 'Chưa phản hồi. Hạn phản hồi là 7 ngày kể từ hôm nay.' }, ...s.mine] }); this.say('Đã gửi đề xuất.'); }); },
 
+      K: KUDOS, voteTitle: 'Bình chọn ' + KUDOS.month.toLowerCase(), voteText: vt.text || '', setVoteText: (e) => putV({ text: e.target.value }), voteOther: vOther, voteFind: vt.find || '', setVoteFind: (e) => putV({ find: e.target.value }),
+      votePeople: v.vote && [...MATES.map((label) => ({ label, ...paint(!vOther && vt.who === label), pick: () => putV({ who: label, other: false }) })), { label: vOther && vt.who ? vt.who : 'Người khác', ...paint(vOther), pick: () => putV({ other: true, who: '', find: '' }) }],
+      voteFound: vOther && vq ? PHONG.filter((p) => p.toLowerCase().includes(vq)).slice(0, 6).map((label) => ({ label, ...paint(vt.who === label), pick: () => putV({ who: label }) })) : [],
+      star: !!vt.star, starBg: vt.star ? NAVY : 'var(--card)', flipStar: () => putV({ star: !vt.star }), starLabel: 'Dùng ngôi sao tháng này, phiếu tính x' + KUDOS.weight,
+      vj, vTell: s.shakeAt === 'vote' && !vj.ok, vShake: shakeCls('vote'), sendVote, voteLabel: s.busy === 'vote' ? 'Đang gửi' : s.voted ? 'Cập nhật phiếu tuần này' : 'Gửi phiếu',
       showNav: !!tab, tabX: 'translateX(' + Math.max(0, order.indexOf(tab)) * 100 + '%)',
       tabs: tab && [['home', T === 'B' ? 'Hôm nay' : 'Trang chủ'], ['survey', 'Khảo sát'], ['hub', 'Đánh giá'], ['kaizen', 'Cải tiến'], ['me', 'Cài đặt']].map(([id, label], k) => { const on = tab === id; return { label, ca: on ? '#2233CC' : '#6A6E80', cb: on ? '#0E1230' : '#5C607A', cc: on ? '#16123A' : '#FFFFFF', d: D_ICON[id], cur: on ? 'page' : 'false', w: on ? 700 : 500, c: on ? NAVY : 'var(--mut)', fill: on && (id === 'home' || id === 'hub') ? NAVY : 'none', cls: on && s.enter ? 'i' + k : '', pick: () => s.scr !== id && this.goto(id, on ? 'sb' : 'st') }; })
     };

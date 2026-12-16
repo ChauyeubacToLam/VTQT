@@ -181,3 +181,39 @@ test('F12: không gửi được chữ quá dài hay lựa chọn lạ, không m
   await no(as('linh', 'update people set notify = $1 where id = $2', [JSON.stringify(Array.from({ length: 500 }, (_, i) => i)), U.linh]), /check constraint/);
   await no(as('linh', "insert into push_subscriptions (endpoint, keys) values ('http://127.0.0.1', '{}')"), /check constraint/);
 });
+test('bình chọn: mỗi tuần một phiếu, mỗi tháng một sao, chỉ admin thấy người bầu', async () => {
+  const LY = 'Chỉ cách tính trọng lượng tính cước cho người mới', DAI = LY + ', rồi gửi file mẫu cho cả nhóm dùng chung';
+  const bau = (n, ai, ly, sao) => as(n, 'select vote_kudos($1,$2,$3)', [U[ai], ly, !!sao]), thang = "date_trunc('month', today())::date";
+  await no(bau('linh', 'linh', LY), /đồng nghiệp/); await no(bau('linh', 'la', LY), /đồng nghiệp/); await no(bau('quan', 'ha', LY), /đồng ý/);
+  await no(bau('linh', 'ha', 'ngắn quá'), /20 ký tự/); await no(bau('linh', 'ha', LY, true), /50 ký tự/);
+  await bau('linh', 'ha', LY); await bau('linh', 'an', DAI, true);                                    // bầu lại trong tuần là sửa
+  let r = await as('linh', 'select * from kudos'); assert.equal(r.length, 1); assert.deepEqual([r[0].nominee_id, r[0].star, r[0].weight], [U.an, true, 2]);
+  await db.query('update kudos set week = week - 7 where voter_id = $1', [U.linh]);                    // coi như phiếu tuần trước, cùng tháng
+  await no(bau('linh', 'ha', DAI, true), /đã dùng/); await bau('linh', 'ha', LY);
+  assert.equal((await as('linh', 'select * from kudos')).length, 2);
+  assert.equal((await as('ha', 'select * from kudos')).length, 0, 'đồng nghiệp không thấy phiếu của nhau');
+  assert.equal((await as('sep', 'select * from kudos')).length, 2);
+  for (const q of ['update kudos set weight = 3', 'delete from kudos', `insert into kudos select '${U.ha}', week, month, '${U.linh}', reason from kudos`, 'update settings set star_weight = 3', 'insert into kudos_awards values (now(), null)'])
+    await no(as('linh', q), /permission denied/);
+  // đổi hệ số chỉ tính cho phiếu gửi sau
+  await no(as('sep', 'select admin_star_weight(5::smallint)'), /check constraint/); await as('sep', 'select admin_star_weight(3::smallint)');
+  await bau('ha', 'linh', DAI, true);
+  assert.deepEqual((await as('sep', 'select weight from kudos where star order by weight')).map((x) => x.weight), [2, 3]);
+  await as('sep', 'select admin_star_weight(2::smallint)');
+  await no(as('linh', `select admin_pick_award(${thang}, $1)`, [U.ha]), /Chỉ admin/);
+  await as('sep', `select admin_pick_award(${thang}, $1)`, [U.ha]); await as('sep', `select admin_pick_award(${thang}, $1)`, [U.an]);
+  assert.deepEqual((await as('dung', 'select person_id from kudos_awards')).map((x) => x.person_id), [U.an]);
+  assert.equal((await as('la', 'select * from kudos_awards')).length, 0);
+});
+test('đánh giá hiệu suất: chỉ admin chấm, người được chấm thấy sau khi hết tháng, đồng nghiệp không thấy', async () => {
+  const cham = (ai, thang, d, ghi) => as('sep', `select admin_rate($1, ${thang}, $2::smallint, $3)`, [U[ai], d, ghi ?? null]);
+  const nay = "date_trunc('month', today())::date", truoc = "(date_trunc('month', today()) - interval '1 month')::date";
+  await no(as('linh', `select admin_rate($1, ${nay}, 4::smallint)`, [U.ha]), /Chỉ admin/);
+  await no(cham('sep', nay, 5), /tự chấm/); await no(cham('ha', nay, 6), /check constraint/); await no(cham('ha', 'today()', 3), /check constraint/);
+  await cham('ha', nay, 3); await cham('ha', nay, 4, '  Đưa lô hàng gấp về sớm hai ngày  '); await cham('ha', truoc, 5); await cham('dung', truoc, 2);
+  assert.deepEqual((await as('sep', `select score, note from ratings where person_id = $1 and month = ${nay}`, [U.ha]))[0], { score: 4, note: 'Đưa lô hàng gấp về sớm hai ngày' });
+  assert.deepEqual((await as('ha', 'select score from ratings')).map((x) => x.score), [5], 'tháng này chưa hết thì chưa thấy');
+  assert.equal((await as('linh', 'select * from ratings')).length, 0, 'đồng nghiệp không thấy điểm của nhau');
+  for (const q of ['update ratings set score = 5', 'delete from ratings', `insert into ratings (person_id, month, score) values ('${U.linh}', ${nay}, 5)`]) await no(as('linh', q), /permission denied/);
+  await as('sep', `select admin_rate($1, ${truoc}, null)`, [U.dung]); assert.equal((await as('dung', 'select * from ratings')).length, 0);
+});

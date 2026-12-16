@@ -46,8 +46,8 @@ test('database trống và admin chưa có nhóm: màn nào cũng phải vẽ đ
   const thu = async (o) => {
     const b = await api.load(), a = await adm.loadAdmin(); E.setData(b.data); A.setAdmin(a);
     for (const theme of ['A', 'B', 'C']) {
-      for (const scr of ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview']) ve(E.default, { init: { ...b.state, scr, theme } }, `${o} ${theme} ${scr}`);
-      for (const w of [1280, 390]) for (const startPage of ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more']) { globalThis.innerWidth = w; ve(A.default, { theme, startPage }, `${o} ${theme} admin ${w} ${startPage}`); }
+      for (const scr of ['login', 'style', 'consent', 'install', 'notify', 'home', 'me', 'daily', 'survey', 'question', 'results', 'hub', 'self', 'peer', 'inbox', 'confirm', 'caught', 'void', 'kaizen', 'kform', 'kview', 'vote']) ve(E.default, { init: { ...b.state, scr, theme } }, `${o} ${theme} ${scr}`);
+      for (const w of [1280, 390]) for (const startPage of ['home', 'reviews', 'review', 'groups', 'cycles', 'results', 'kaizen', 'idea', 'more', 'votes', 'rates', 'rate']) { globalThis.innerWidth = w; ve(A.default, { theme, startPage }, `${o} ${theme} admin ${w} ${startPage}`); }
     }
   };
   me('sep'); await thu('có kỳ');
@@ -88,4 +88,27 @@ test('Kaizen: gửi, bầu, admin trả lời; đổi tên, tắt nhắc việc'
   me('ha'); await api.load(); for (const on of [true, false, true]) await api.act.vote(i.id, on); await api.act.notify({ 0: true });
   me('sep'); let a = await adm.loadAdmin(); const k = a.IDEAS.findIndex(la); assert.match(a.IDEAS[k].who, /^1 người.*không ghi tên/); await adm.adm.idea(k, 1, 'Làm thử tới cuối tháng'); await adm.adm.rename('ha', 'Hà'); a = await adm.loadAdmin();
   assert.equal(a.IDEAS[k].st, 1); assert.ok(a.TEAM['Nhập khẩu'].includes('Hà')); me('ha'); b = await api.load(); assert.equal(b.state.off[0], true);
+});
+test('bình chọn: bầu, sửa trong tuần, admin thấy tổng, cờ bầu qua lại và chốt', async () => {
+  const LY = 'Chỉ cách tính trọng lượng tính cước cho người mới', DAI = LY + ', rồi gửi file mẫu cho cả nhóm dùng chung';
+  me('linh'); let b = await api.load(); assert.deepEqual([b.state.voted, b.data.KUDOS.starUsed, b.data.KUDOS.award], [false, false, null]);
+  await api.act.kudos({ vote: { who: 'dung', text: LY } }); await api.act.kudos({ vote: { who: 'Hà', text: DAI, star: true } }); b = await api.load();
+  assert.deepEqual([b.state.voted, b.state.vote.who, b.state.vote.star, b.data.KUDOS.list.length], [true, 'Hà', true, 1]);
+  me('ha'); await api.load(); await api.act.kudos({ vote: { who: 'linh', text: LY } });
+  me('dung'); await api.load(); await api.act.kudos({ vote: { who: 'Hà', text: LY } });
+  // tuần trước linh và Hà cũng bầu cho nhau
+  await db.query("insert into kudos select voter_id, week - 7, month, nominee_id, reason, false, 1 from kudos where nominee_id in (select id from people where name in ('linh', 'Hà')) and voter_id in (select id from people where name in ('linh', 'Hà'))");
+  me('sep'); let a = await adm.loadAdmin(); const m = a.KUD.months[0];
+  assert.equal(m.votes, 5); assert.equal(m.rows[0].name, 'Hà'); assert.equal(m.rows[0].pts, 4, 'ngôi sao x2 + 1 phiếu thường + 1 phiếu tuần trước'); assert.equal(m.rows[0].why.length, 3);
+  assert.equal(m.flags.length, 1); assert.match(m.flags[0], /bầu cho nhau 2 tuần/); assert.match(a.H.vtSub, /^5 phiếu từ 3 người/);
+  await adm.adm.award(m.key, 'Hà'); await adm.adm.weight(3); a = await adm.loadAdmin(); assert.deepEqual([a.KUD.months[0].award, a.KUD.weight], ['Hà', 3]);
+  me('dung'); b = await api.load(); assert.equal(b.data.KUDOS.award.who, 'Hà'); assert.equal(b.data.KUDOS.weight, 3);
+});
+test('đánh giá hiệu suất: admin chấm, không có mình trong danh sách, người được chấm thấy khi hết tháng', async () => {
+  me('sep'); let a = await adm.loadAdmin(); const [truoc, nay] = a.RATE.months;
+  assert.ok(!truoc.rows.some((x) => x.name === 'sep')); assert.ok(truoc.rows.some((x) => x.name === 'Hà'));
+  await adm.adm.rate(truoc.key, 'Hà', 4, 'Đưa lô hàng gấp về sớm hai ngày'); await adm.adm.rate(nay.key, 'Hà', 2); a = await adm.loadAdmin();
+  assert.deepEqual([a.RATE.months[0].rows.find((x) => x.name === 'Hà').score, a.RATE.months[1].rows.find((x) => x.name === 'Hà').score], [4, 2]); assert.match(a.H.rtSub, /^1 trên/);
+  me('ha'); let b = await api.load(); assert.deepEqual(b.data.RATINGS.map((x) => x.text), ['4 trên 5, tốt']); assert.equal(b.data.RATINGS[0].note, 'Đưa lô hàng gấp về sớm hai ngày');
+  me('dung'); assert.equal((await api.load()).data.RATINGS.length, 0);
 });

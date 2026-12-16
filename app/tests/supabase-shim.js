@@ -5,7 +5,7 @@ export function createClient() {
     const q = { op: 'select', cols: '*', w: [], a: [], o: '', l: '' }, put = (v) => '$' + q.a.push(v), J = (v) => (v && typeof v === 'object' ? JSON.stringify(v) : v);
     const b = {
       select: (c) => { q.cols = c; return b; }, insert: (v) => { q.op = 'insert'; q.v = v; return b; }, update: (v) => { q.op = 'update'; q.v = v; return b; }, delete: () => { q.op = 'delete'; return b; },
-      eq: (c, v) => { q.w.push(`${c} = ${put(v)}`); return b; }, lte: (c, v) => { q.w.push(`${c} <= ${put(v)}`); return b; }, in: (c, v) => { q.w.push(v.length ? `${c} in (${v.map(put).join(',')})` : 'false'); return b; },
+      eq: (c, v) => { q.w.push(`${c} = ${put(v)}`); return b; }, lte: (c, v) => { q.w.push(`${c} <= ${put(v)}`); return b; }, gte: (c, v) => { q.w.push(`${c} >= ${put(v)}`); return b; }, in: (c, v) => { q.w.push(v.length ? `${c} in (${v.map(put).join(',')})` : 'false'); return b; },
       order: (c, o) => { q.o = ` order by ${c}${o?.ascending === false ? ' desc' : ''}`; return b; }, limit: (n) => { q.l = ' limit ' + n; return b; },
       then: (y, n) => {
         const set = q.op === 'update' ? Object.entries(q.v).map(([k, v]) => `${k} = ${put(J(v))}`).join(', ') : '', where = q.w.length ? ' where ' + q.w.join(' and ') : '';

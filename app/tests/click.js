@@ -66,6 +66,13 @@ export default async function run(style = '') {
   await hit('Cải tiến', 300); await hit('Đề xuất', 300); await fill('kd', 'Gửi lịch lô về mỗi sáng'); await hit('Gửi đề xuất', 80);
   ok('chặn gửi đề xuất lặp', find('Đang gửi')?.disabled);
   await S(820); ok('gửi đề xuất', has('Gửi lịch lô về'));
+  await hit(theme === 'B' ? 'Hôm nay' : 'Trang chủ', 300); await hit('Bình chọn', 400); ok('mở bình chọn', has('Ghi nhận đồng nghiệp') && has('Được Phòng ghi nhận'));
+  await hit('Gửi phiếu'); ok('đòi chọn người', has('Chưa chọn người'));
+  await hit('Người khác'); await fill('bc-ai', 'tra'); await hit('Trang'); await fill('bc-ly-do', 'Rất nhiệt tình'); await hit('Gửi phiếu'); ok('chặn khen chung chung', has('Chưa nêu việc cụ thể'));
+  await fill('bc-ly-do', 'Làm mẫu email hỏi giá chung cho nhà cung cấp mới'); await hit('Dùng ngôi sao'); await hit('Gửi phiếu'); ok('sao cần lý do dài', has('ít nhất 50'));
+  await fill('bc-ly-do', 'Làm mẫu email hỏi giá chung cho nhà cung cấp mới, báo giá về so sánh được ngay'); await hit('Gửi phiếu', 900); ok('gửi phiếu', has('Đã gửi phiếu bình chọn'));
+  ok('vùng chạm trang chủ có bình chọn', [...el.querySelectorAll('button')].every((b) => b.offsetWidth >= 44 && b.offsetHeight >= 44));
+  await hit('Bình chọn', 400); ok('mở lại còn phiếu', has('Cập nhật phiếu tuần này') && el.querySelector('#bc-ly-do').value.includes('so sánh') && has('Tuần 15/12'));
   await hit('Cài đặt', 300); ok('Cài đặt có cam kết', has('Cam kết của bạn')); await hit('Giao diện', 300);
   return out;
 }
@@ -92,5 +99,13 @@ export async function admin() {
   await hit(phone ? 'Cải tiến' : 'Đề xuất cải tiến'); if (phone) await hit('Có mẫu email'); await hit('Thử nghiệm'); await fill('tl', ''); await hit('Gửi phản hồi'); ok('đòi viết trả lời', has('Nhập nội dung phản hồi')); await fill('tl', 'Trang làm mẫu, xong 20/12'); await hit('Gửi phản hồi'); ok('trả lời đề xuất', has('Đã gửi phản hồi'));
   await more('Chia nhóm'); await hit('Linh'); ok('sửa tên và quyền', has('Tên hiển thị') && has('Bỏ quyền quản trị')); await hit('Chuyển vào'); ok('chuyển nhóm', has('Đã chuyển Linh')); await fill('nhommoi', 'Thử'); await hit('Thêm nhóm'); ok('thêm nhóm', has('Đã thêm nhóm'));
   if (phone) await hit('Quay lại'); await hit('Kỳ đánh giá và lịch'); ok('kỳ và lịch', has('Đánh giá kỳ 2'));
+  if (phone) { await hit('Kỳ này'); await hit('Bình chọn tháng'); } else await hit('Bình chọn');
+  ok('bình chọn', has('An và Bình bầu cho nhau') && has('Lý do đề cử Hà')); ok('bình chọn không tràn ngang', document.documentElement.scrollWidth <= innerWidth);
+  await hit('2. Quân'); ok('xem lý do người khác', has('Lý do đề cử Quân')); await hit('Chọn Quân'); ok('chốt người được ghi nhận', has('Đã chọn Quân') && has('Quân được ghi nhận'));
+  await hit('Tháng 11'); ok('tháng trước', has('Hà được ghi nhận tháng 11')); await hit('x3'); ok('đổi hệ số', has('Ngôi sao tính x3'));
+  if (phone) { await hit('Quay lại'); await hit('Đánh giá hiệu suất'); await hit('Quân'); } else { await hit('Đánh giá hiệu suất'); await hit('Quân'); }
+  ok('chấm hiệu suất', has('Quân, nhóm Nhập khẩu') && has('5. Xuất sắc')); await hit('Lưu đánh giá'); ok('đòi chọn điểm', has('Chọn điểm trước'));
+  await hit('4. Tốt'); await fill('nxhs', 'Gộp file theo dõi đơn hàng cho cả nhóm'); await hit('Lưu đánh giá'); ok('lưu điểm', has('Đã lưu đánh giá của Quân') && has('4, tốt'));
+  ok('chấm không tràn ngang', document.documentElement.scrollWidth <= innerWidth);
   return out;
 }

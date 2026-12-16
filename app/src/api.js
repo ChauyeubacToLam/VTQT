@@ -5,6 +5,7 @@ export const rpc = async (fn, args) => ok(await sb.rpc(fn, args));
 export const dm = (d) => d.slice(8) + '/' + d.slice(5, 7), day = (d) => +d.slice(8);
 export const span = (c) => day(c.starts_on) + ' tới ' + dm(c.ends_on);
 const STYLE = { calm: 'A', open: 'B', fun: 'C' }, TO_STYLE = { A: 'calm', B: 'open', C: 'fun' }, OUT = { done: 0, part: 1, no: 2 };
+export const RATE = ['Chưa đạt yêu cầu', 'Cần cải thiện', 'Đạt yêu cầu', 'Tốt', 'Xuất sắc'];
 export const DIMS = [['Tính đa dạng của công việc', 'S'], ['Mức độ tự chủ', 'A'], ['Hỗ trợ và ý nghĩa công việc', 'R'], ['Khối lượng công việc', 'T'], ['Mục tiêu và phản hồi', 'M']];
 // Gợi ý cho admin theo từng nhóm điểm, chỉ nêu hướng chung từ nghiên cứu, không giao việc cụ thể.
 export const TIPS = {
@@ -99,10 +100,11 @@ export async function load() {
   const people = ok(await sb.from('people').select('*').order('name')), me = people.find((p) => p.id === uid);
   if (!me?.active) return { state: { scr: 'login', toast: 'Tài khoản chưa được quản trị viên kích hoạt.' } };
   const today = await rpc('today');
-  const [groups, consents, cycles, proms, selfs, surveys, rec, entries, board, meets, wrote] = (await Promise.all([
+  const [groups, consents, cycles, proms, selfs, surveys, rec, entries, board, meets, wrote, kudos, awards, cfg, rates] = (await Promise.all([
     sb.from('groups').select('*'), sb.from('consents').select('*').eq('person_id', uid), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(6),
     sb.from('promises').select('*').eq('person_id', uid), sb.from('self_reviews').select('*').eq('person_id', uid), sb.from('surveys').select('*').lte('month', today).order('month', { ascending: false }).limit(3),
-    sb.from('survey_receipts').select('*').eq('person_id', uid), sb.from('entries').select('*'), sb.rpc('idea_board'), sb.from('meetings').select('*').eq('group_id', me.group_id || '00000000-0000-0000-0000-000000000000').order('meets_at', { ascending: false }).limit(1), sb.from('entry_authors').select('*')])).map(ok);
+    sb.from('survey_receipts').select('*').eq('person_id', uid), sb.from('entries').select('*'), sb.rpc('idea_board'), sb.from('meetings').select('*').eq('group_id', me.group_id || '00000000-0000-0000-0000-000000000000').order('meets_at', { ascending: false }).limit(1), sb.from('entry_authors').select('*'),
+    sb.from('kudos').select('*').eq('voter_id', uid), sb.from('kudos_awards').select('*').order('month', { ascending: false }).limit(1), sb.from('settings').select('*'), sb.from('ratings').select('*').eq('person_id', uid).order('month', { ascending: false }).limit(12)])).map(ok);
   const cyc = cycles.find((c) => c.ends_on >= today), prev = cycles.find((c) => c.ends_on < today), sv = surveys.find((s) => s.closes_on >= today), past = surveys.find((s) => s.results_on <= today);
   const names = {}; people.forEach((p) => { names[p.id] = people.filter((q) => q.name === p.name).length > 1 ? p.name + ' ' + p.id.slice(0, 3) : p.name; });
   const mates = people.filter((p) => p.active && p.id !== uid && p.group_id && p.group_id === me.group_id), rest = people.filter((p) => p.active && p.id !== uid && !mates.includes(p));
@@ -117,12 +119,18 @@ export async function load() {
   const DRAFT = {}; for (const e of own) if (!e.is_self && e.cycle_id === cyc?.id) (DRAFT[names[e.subject_id]] ||= {})[e.is_good ? 'pg' : 'pb'] = await full(e);
   const RET = []; for (const e of own) if (e.review === 'rewrite' && byC[e.cycle_id]) { const c = byC[e.cycle_id]; RET.push({ id: e.id, self: e.is_self, good: e.is_good, name: names[e.subject_id], why: e.review_reason, days: [c.starts_on, c.ends_on], span: span(c), form: await full(e) }); }
   const now = proms.find((p) => p.cycle_id === cyc?.id);
+  // Tuần tính từ thứ Hai. Phiếu sửa trong tuần giữ tháng cũ, nên ngôi sao cũng xét theo tháng đó.
+  const wk = new Date(Date.parse(today) - ((new Date(today).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10), mon = today.slice(0, 8) + '01', mine0 = kudos.find((k) => k.week === wk), km = mine0?.month || mon;
+  const award = awards[0], plus6 = new Date(Date.parse(wk) + 6 * 864e5).toISOString().slice(0, 10);
   const group = groups.find((g) => g.id === me.group_id)?.name || 'chưa có nhóm', meet = X.meet && new Date(X.meet.meets_at), p2 = (n) => String(n).padStart(2, '0');
   return {
     admin: me.is_admin, theme: STYLE[me.style] || 'B',
     data: {
       FORM: sv ? sv.items : [], DRAFT, RET,
       MATES: mates.map((p) => names[p.id]), PHONG: rest.map((p) => names[p.id]), LAST_PROMISE: last ? say(last) : 'Kỳ này bạn viết cam kết đầu tiên.', HAS_PROMISE: !!last, DAYS: cyc ? [cyc.starts_on, cyc.ends_on > today ? today : cyc.ends_on] : ['', ''],
+      KUDOS: { now: 'Tuần ' + dm(wk), week: 'Tuần ' + dm(wk) + ' tới ' + dm(plus6), month: 'Tháng ' + +mon.slice(5, 7), weight: cfg[0]?.star_weight || 2, starUsed: kudos.some((k) => k.star && k.month === km && k.week !== wk),
+        award: award ? { m: 'Tháng ' + +award.month.slice(5, 7), who: names[award.person_id] || '' } : null, list: kudos.filter((k) => k.month === mon).sort((a, b) => (a.week < b.week ? -1 : 1)).map((k) => ({ when: 'Tuần ' + dm(k.week), who: names[k.nominee_id], star: k.star })) },
+      RATINGS: rates.map((x) => ({ m: 'Tháng ' + +x.month.slice(5, 7) + '/' + x.month.slice(0, 4), text: x.score + ' trên 5, ' + RATE[x.score - 1].toLowerCase(), note: x.note || '' })),
       INBOX: got.map((e) => ({ good: e.is_good, text: e.what, ev: 'Ngày ' + dm(e.happened_on) })), ASKS: asks.map((e) => ({ who: names[e.subject_id], kind: e.is_good ? 'ưu điểm' : 'hạn chế', text: e.what, fact: 'Ngày ' + dm(e.happened_on) })),
       ISSUES: digest.filter((d) => !d.is_good).map((d) => [d.what, '']), PROMISES: proms.filter((p) => p.cycle_id !== cyc?.id).map((p) => ({ text: say(p), state: ['Đã làm', 'Làm một phần', 'Chưa làm'][OUT[p.outcome]] || 'Chờ bạn trả lời', tone: p.outcome === 'done' ? 'var(--good)' : p.outcome === 'no' ? 'var(--bad)' : 'var(--ac)', when: byC[p.cycle_id] ? 'kỳ ' + span(byC[p.cycle_id]) : '' })),
       IDEAS: board.map((i) => ({ id: i.id, title: i.title, st: ORD[i.status], note: i.status === 'new' || i.status === 'looking' ? 'gửi ngày ' + dm(i.sent_on) : i.reply, n: +i.votes - (i.voted ? 1 : 0), why: i.problem || 'Chưa ghi', gain: i.gain || 'Chưa chọn', reply: i.reply || 'Chưa phản hồi. Hạn phản hồi là 7 ngày kể từ ngày gửi.' })), SCORES: dims, ITEM: item ? +item[0] - 1 : 0,
@@ -130,7 +138,7 @@ export async function load() {
     },
     state: { scr: consents.length ? 'home' : me.style ? 'consent' : 'style', theme: STYLE[me.style] || 'B', picked: !!me.style, kept: last?.outcome ? OUT[last.outcome] : null, keptAt: last?.outcome ? 'home' : '', selfDone: selfs.some((s) => s.cycle_id === cyc?.id), good, bad, returned: RET.length > 0, iff: now?.if_text || '', then: now?.then_text || '', isAdmin: me.is_admin,
       mates: Object.fromEntries(mates.filter((m) => !left.includes(m.id)).map((m) => [names[m.id], 'Xong'])), surveyDone: rec.some((r) => r.survey_id === sv?.id), asks: Object.fromEntries(asks.map((e, k) => [k, { yes: 0, no: 1, unknown: 2 }[e.answer]]).filter((a) => a[1] !== undefined)), rate: Object.fromEntries(got.map((e, k) => [k, { yes: 0, no: 1 }[e.answer]]).filter((a) => a[1] !== undefined)),
-      votes: Object.fromEntries(board.filter((i) => i.voted).map((i) => [i.id, true])), off: Object.fromEntries(['cycle', 'promise', 'feedback', 'idea'].map((k, n) => [n, !me.notify[k]])) },
+      voted: !!mine0, vote: mine0 ? { who: names[mine0.nominee_id], other: !mates.some((m) => m.id === mine0.nominee_id), text: mine0.reason, star: mine0.star } : {}, votes: Object.fromEntries(board.filter((i) => i.voted).map((i) => [i.id, true])), off: Object.fromEntries(['cycle', 'promise', 'feedback', 'idea'].map((k, n) => [n, !me.notify[k]])) },
   };
 }
 const ANS = ['yes', 'no', 'unknown'];
@@ -146,5 +154,6 @@ export const act = {
   survey: (s, wait) => { const sc = Array(23).fill(null); s.ord.forEach((q, p) => { if (q < 23) sc[q] = s.ans[p] + 1; }); return rpc('submit_survey', { p_survey: X.sv.id, p_scores: sc, p_waiting: wait[s.ans[s.ord.indexOf(23)]], p_wish: s.wish, p_to_kaizen: s.wishOn }); },
   idea: (s, gain) => rpc('send_idea', { p_title: s.idea, p_problem: s.problem || null, p_gain: gain || null, p_anonymous: s.anon }),
   vote: async (id, on) => ok(on ? await sb.from('idea_votes').insert({ idea_id: id }) : await sb.from('idea_votes').delete().eq('idea_id', id)),
+  kudos: (s) => rpc('vote_kudos', { p_nominee: X.id[s.vote.who], p_reason: (s.vote.text || '').trim(), p_star: !!s.vote.star }),
   confirm: (k, o) => rpc('answer_entry', { p_entry: X.asks[k].id, p_answer: ANS[o] }), rate: (k, o) => rpc('answer_entry', { p_entry: X.got[k].id, p_answer: ANS[o] })
 };
