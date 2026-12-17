@@ -5,38 +5,46 @@ const INK = 'var(--fg)', NAVY = 'var(--ac)', SOFT = 'var(--soft)', WARN = 'var(-
 const AGREE = ['Hoàn toàn không đồng ý', 'Không đồng ý', 'Phân vân', 'Đồng ý', 'Hoàn toàn đồng ý'];
 const OFTEN = ['Không bao giờ', 'Hiếm khi', 'Thỉnh thoảng', 'Thường xuyên', 'Luôn luôn'];
 const WAIT = ['Planning', 'Log', 'Kho', 'IQC', 'Kế toán', 'ERP', 'Người duyệt', 'Nhà cung cấp', 'Không chờ ai'];
+// Câu 1 tới 31, dịch sát câu gốc. Nguồn và cách tính ở supabase/migrations/20261218000900_original_items.sql.
 const Q = [
-  'Tôi tự lên được kế hoạch làm việc của mình.',
-  'Công việc cho tôi quyền tự quyết đáng kể.',
-  'Tôi được tự quyết cách làm việc của mình.',
-  'Công việc đòi hỏi tôi dùng nhiều kỹ năng khác nhau.',
-  'Công việc cần những ý tưởng hoặc cách giải quyết riêng cho từng vấn đề.',
-  'Công việc đòi hỏi tôi phân tích nhiều thông tin.',
-  'Bản thân công việc cho tôi biết tôi đang làm tốt hay chưa.',
-  'Tôi nhận được góp ý về kết quả làm việc từ quản lý hoặc đồng nghiệp.',
-  'Tôi nắm rõ mục tiêu công việc của mình.',
-  'Công việc của tôi quan trọng khi nhìn trong bức tranh chung.',
+  'Công việc cho tôi cơ hội dùng sáng kiến hoặc óc phán đoán của riêng mình khi thực hiện công việc.',
+  'Công việc cho phép tôi tự đưa ra nhiều quyết định.',
+  'Công việc cho tôi quyền tự chủ đáng kể khi ra quyết định.',
+  'Công việc đòi hỏi nhiều kỹ năng khác nhau.',
+  'Công việc đòi hỏi tôi sử dụng nhiều kỹ năng khác nhau để hoàn thành.',
+  'Công việc đòi hỏi tôi sử dụng một số kỹ năng phức tạp hoặc trình độ cao.',
+  'Công việc đòi hỏi sử dụng một số kỹ năng.',
+  'Tôi nhận được nhiều thông tin từ quản lý và đồng nghiệp về kết quả công việc của mình.',
+  'Những người khác trong tổ chức, như quản lý và đồng nghiệp, cung cấp thông tin về hiệu quả (ví dụ: chất lượng và số lượng) công việc của tôi.',
+  'Tôi nhận được phản hồi về kết quả làm việc từ những người khác trong tổ chức (như quản lý hoặc đồng nghiệp).',
   'Để xác nhận bạn đang đọc câu hỏi, hãy chọn "Đồng ý".',
-  'Yêu cầu công việc ảnh hưởng tới gia đình và cuộc sống riêng của tôi.',
-  'Trong Phòng này, ai mắc lỗi thì thường bị đem ra trách.',
-  'Cách làm việc của tôi phần lớn do người khác quyết định.',
-  'Tôi phải làm những việc không cần thiết, hoặc có thể dễ hơn nếu mọi thứ được sắp xếp tốt hơn.',
-  'Tôi có đủ những gì cần để làm việc hiệu quả (thiết bị, thông tin, đào tạo, hỗ trợ kỹ thuật).',
-  'Mọi người trong Phòng nêu được vấn đề và chuyện khó nói.',
-  'Nhiều lúc tôi không rõ mình cần đạt được điều gì trong công việc.',
-  'Khi gặp khó khăn trong công việc, bạn có trông cậy được vào quản lý trực tiếp không?',
-  'Khi gặp khó khăn trong công việc, bạn có trông cậy được vào đồng nghiệp không?',
-  'Bạn có thấy việc nặng, phải làm quá nhiều không?',
-  'Bạn có gặp những yêu cầu trái ngược nhau về việc mình phải làm không?',
-  'Bạn có thấy bực bội khi làm việc không?',
+  'Công việc cho tôi cơ hội xây dựng tình bạn thân thiết.',
+  'Trong công việc, tôi có dịp làm quen với người khác.',
+  'Trong công việc, tôi có cơ hội gặp gỡ người khác.',
+  'Cấp trên của tôi quan tâm tới đời sống của những người làm việc dưới quyền.',
+  'Những người làm cùng tôi quan tâm tới cá nhân tôi.',
+  'Những người làm cùng tôi thân thiện.',
+  'Tôi có đủ nguồn lực cần thiết để làm việc hiệu quả (ví dụ: thiết bị, đào tạo, thông tin, hỗ trợ kỹ thuật).',
+  'Tôi phải làm những việc không cần thiết, hoặc lẽ ra làm dễ hơn nếu mọi thứ được sắp xếp tốt hơn.',
+  'Trong nhóm này, nếu bạn mắc lỗi thì lỗi đó thường bị dùng để chống lại bạn.',
+  'Các thành viên trong nhóm này có thể nêu ra vấn đề và những chuyện khó nói.',
+  'Người trong nhóm này đôi khi gạt bỏ người khác vì họ khác biệt.',
+  'Trong nhóm này, chấp nhận rủi ro là an toàn.',
+  'Rất khó nhờ các thành viên khác trong nhóm này giúp đỡ.',
+  'Không ai trong nhóm này cố ý làm điều gì phá hỏng nỗ lực của tôi.',
+  'Khi làm việc với các thành viên trong nhóm này, kỹ năng và tài năng riêng của tôi được coi trọng và sử dụng.',
+  'Bạn có cảm thấy khối lượng công việc nặng, có rất nhiều việc phải làm không?',
+  'Bạn có gặp những kỳ vọng trái ngược nhau về việc mình cần làm ở nơi làm việc không?',
+  'Bạn có cảm thấy bực bội khi đang làm việc không?',
   'Công việc của bạn thường phải chờ bộ phận nào nhất?',
   'Nếu được thay đổi một điều trong cách làm việc của Phòng, bạn sẽ đổi gì?'
 ];
-const CHECK = 10, PAIRS = [[2, 13], [8, 17], [12, 16]];
+// Câu kiểm tra; cặp câu cùng nghĩa trong một thang gốc, trả lời cách nhau từ 3 mức là chưa đọc kỹ.
+const AG = 25, OF = 28, PICK = 29, OPEN = 30, CHECK = 10, PAIRS = [[1, 2], [3, 6], [7, 9]];
 // Phiếu tháng: đảo thứ tự trong từng thang (đồng ý rồi tới tần suất), câu 24, 25 luôn ở cuối. Trả về chỉ số câu theo vị trí hiện.
 const mix = (a) => { a = [...a]; for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
-const deal = (form) => { const q = form.map((x) => x - 1); return [...mix(q.filter((k) => k <= 17)), ...mix(q.filter((k) => k > 17)), 23, 24]; };
-const ALL = Array.from({ length: 25 }, (_, k) => k);
+const deal = (form) => { const q = form.map((x) => x - 1); return [...mix(q.filter((k) => k <= AG)), ...mix(q.filter((k) => k > AG)), PICK, OPEN]; };
+const ALL = Array.from({ length: 31 }, (_, k) => k);
 // Vị trí câu kiểm tra, câu cuối có thang điểm, các cặp xuôi ngược có trong phiếu.
 const shape = (O) => ({ check: O.indexOf(CHECK), last: O.length - 3, pairs: PAIRS.filter((p) => p.every((k) => O.includes(k))).map((p) => p.map((k) => O.indexOf(k))) });
 // Dò trả lời bừa. ans: {chỉ số câu: 0..4}, ms: thời gian từng câu. Trả về null nếu ổn.
@@ -54,7 +62,7 @@ function inspect(ans, ms, upto, f) {
   if (q.length === 8 && q.reduce((x, y) => x + y, 0) / 8 < 2000) return { why: 'fast', from: ids[n - 8] };
   if (upto >= f.last) {
     if (ans[f.check] !== 3) return { why: 'check', fix: [f.check - 2, f.check - 1, f.check, f.check + 1].filter((k) => k >= 0 && k <= f.last) };
-    const bad = f.pairs.find(([x, y]) => Math.abs(ans[x] - (4 - ans[y])) >= 3);
+    const bad = f.pairs.find(([x, y]) => Math.abs(ans[x] - ans[y]) >= 3);
     if (bad) return { why: 'pair', fix: bad };
   }
   return null;
@@ -92,7 +100,7 @@ const LOOKS = { B: { name: 'Tối giản', note: 'Chữ lớn, nhiều khoảng 
 let RATINGS = [{ m: 'Tháng 11/2026', text: '4 trên 5, tốt', note: 'Đưa lô hàng gấp về sớm hai ngày, chứng từ gửi Log đầy đủ.' }, { m: 'Tháng 10/2026', text: '3 trên 5, đạt yêu cầu', note: '' }];
 let KUDOS = { now: 'Tuần 15/12', week: 'Tuần 15/12 tới 21/12', month: 'Tháng 12', weight: 2, starUsed: false, award: { m: 'Tháng 11', who: 'Hà' }, list: [{ when: 'Tuần 01/12', who: 'Thảo', star: false }, { when: 'Tuần 08/12', who: 'Quân', star: false }] };
 let LAST_PROMISE = 'Nếu còn 3 ngày tới ngày tàu chạy mà chưa có C/O, tôi sẽ gọi thẳng nhà cung cấp.';
-const BASE = { sub: 0, scr: 'home', enter: '', toast: '', busy: '', kept: null, why: null, i: 0, ans: {}, flip: 0, wish: '', wishOn: true, surveyDone: false, step: 1, selfDone: false, good: {}, bad: {}, iff: '', then: '', mate: 'Dũng', mates: {}, pg: {}, pb: {}, shake: 0, shakeAt: '', rate: {}, asks: {}, side: 0, returned: false, strikes: 0, caught: null, fix: [], ms: {}, picks: [], kTab: 0, votes: {}, mine: [], kid: 'b', problem: '', idea: '', gain: null, anon: false, ideaMissing: false, email: '', pass: '', waiting: false, off: {}, vote: {}, voted: false };
+const BASE = { sub: 0, scr: 'home', enter: '', toast: '', busy: '', kept: null, why: null, i: 0, ans: {}, flip: 0, wish: '', wishOn: true, surveyDone: false, step: 1, selfDone: false, good: {}, bad: {}, iff: '', then: '', mate: 'Dũng', mates: {}, pg: {}, pb: {}, shake: 0, shakeAt: '', rate: {}, asks: {}, side: 0, returned: false, strikes: 0, caught: null, fix: [], ms: {}, picks: [], kTab: 0, votes: {}, mine: [], kid: 'b', problem: '', idea: '', gain: null, ideaMissing: false, email: '', pass: '', waiting: false, off: {}, vote: {}, voted: false };
 const PIC = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 132 118%22%3E%3Crect width=%22132%22 height=%22118%22 fill=%22%23D9DCE8%22/%3E%3Cg fill=%22%23fff%22%3E%3Crect x=%2230%22 y=%2214%22 width=%2272%22 height=%2296%22/%3E%3C/g%3E%3Cg fill=%22%239AA0BC%22%3E%3Crect x=%2240%22 y=%2226%22 width=%2240%22 height=%225%22/%3E%3Crect x=%2240%22 y=%2240%22 width=%2252%22 height=%224%22/%3E%3Crect x=%2240%22 y=%2250%22 width=%2252%22 height=%224%22/%3E%3Crect x=%2240%22 y=%2260%22 width=%2234%22 height=%224%22/%3E%3C/g%3E%3C/svg%3E';
 const GOOD1 = { topic: 0, day: '2026-12-04', photo: PIC, text: 'Thấy hóa đơn lệch số lượng, báo nhà cung cấp sửa trước khi nộp Kế toán.', wit: 'Hà' };
 const BAD1 = { topic: 2, day: '2026-12-08', photo: PIC, text: 'Thấy báo giá cao hơn lần trước mà không hỏi lại, vẫn trình ký.', wit: 'Mai' };
@@ -100,7 +108,7 @@ const ZIG = {}; for (let k = 0; k < 12; k++) ZIG[k] = k === 10 ? 3 : (k < 10 ? k
 const DEMOS = {
   pick: { step: 2, kept: 1 }, day: { step: 2, kept: 1, sub: 1, good: { topic: 0, kind: 0, day: '04/12', code: 'PO00001234' } },
   q: { i: 14, ans: { 14: 3 } }, sent: { surveyDone: true },
-  zig: { ans: ZIG, i: 11, strikes: 1, caught: { why: 'loop', from: 0 } }, pair: { ans: { ...ZIG, 2: 3, 13: 4 }, i: 22, strikes: 1, caught: { why: 'pair', fix: [2, 13] } },
+  zig: { ans: ZIG, i: 11, strikes: 1, caught: { why: 'loop', from: 0 } }, pair: { ans: { ...ZIG, 1: 0, 2: 4 }, i: 22, strikes: 1, caught: { why: 'pair', fix: [1, 2] } },
   good: { step: 2, kept: 1, sub: 3, good: GOOD1 },
   bad: { step: 3, kept: 1, good: GOOD1, bad: { text: 'Còn nể nang trong công việc, chưa mạnh dạn nêu ý kiến', day: '2026-12-08' } },
   badok: { step: 3, kept: 1, sub: 4, good: GOOD1, bad: BAD1 },
@@ -110,7 +118,7 @@ const DEMOS = {
   peer: { selfDone: true, side: 1, sub: 2, pb: { day: '2026-12-03', photo: PIC, text: 'Gửi Kho lịch dỡ hàng trễ, Kho không xếp được người.' } }
 };
 
-let FORM = [2, 3, 4, 5, 8, 9, 11, 19, 20, 21, 22, 1, 6, 14, 15], DRAFT = {}, RET = [{ id: 0, self: true, good: false, name: 'Linh', why: 'Không rõ việc cụ thể', days: ['2026-12-01', '2026-12-15'], span: '1 tới 15/12', form: BAD1 }], HAS_PROMISE = true, DAYS = ['2026-12-01', '2026-12-15'], PROMISES = null, SCORES = null, ITEM = 6, L = { cyc: '1 tới 15/12', left: 5, end: '15/12', month: 'Tháng 12, mở tới 20/12', svEnd: '20/12', opens: '22/12', past: 'tháng 11', prev: 'Kỳ 16 tới 30/11', who: 'Linh', whoGroup: 'Linh, nhóm Nhập khẩu', head: 'Phòng đang thiếu phản hồi về kết quả làm việc', count: '22 trên 26 người trả lời, gộp cả Phòng. Thang điểm 1 tới 5.', item: 'Câu thấp nhất, 2,3 điểm', wait: 'Kế toán, rồi tới người duyệt.', meet: '16/12 lúc 14:00', got: '4 nhận xét', back: '', backBad: true };
+let FORM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 27, 28, 29], DRAFT = {}, RET = [{ id: 0, self: true, good: false, name: 'Linh', why: 'Không rõ việc cụ thể', days: ['2026-12-01', '2026-12-15'], span: '1 tới 15/12', form: BAD1 }], HAS_PROMISE = true, DAYS = ['2026-12-01', '2026-12-15'], PROMISES = null, SCORES = null, ITEM = 6, L = { cyc: '1 tới 15/12', left: 5, end: '15/12', month: 'Tháng 12, mở tới 20/12', svEnd: '20/12', opens: '22/12', past: 'tháng 11', prev: 'Kỳ 16 tới 30/11', who: 'Linh', whoGroup: 'Linh, nhóm Nhập khẩu', head: 'Phòng đang thiếu phản hồi về kết quả làm việc', count: '22 trên 26 người trả lời, gộp cả Phòng. Thang điểm 1 tới 5.', item: 'Câu thấp nhất, 2,3 điểm', wait: 'Kế toán, rồi tới người duyệt.', meet: '16/12 lúc 14:00', got: '4 nhận xét', back: '', backBad: true };
 export const setData = (d) => { ({ FORM, DRAFT, RET, MATES, PHONG, LAST_PROMISE, HAS_PROMISE, DAYS, INBOX, ASKS, ISSUES, PROMISES, IDEAS, SCORES, ITEM, L, KUDOS, RATINGS } = d); };
 
 // Giữ URL gốc cho api.js. Khung xem trước chỉ rộng 132px, kể cả khi chọn ảnh nhiều megapixel.
@@ -248,7 +256,7 @@ export default class Employee extends React.Component {
       found: out && q ? PHONG.filter((p) => p.toLowerCase().includes(q)).slice(0, 6).map((label) => ({ label, ...paint(x.wit === label), pick: () => put({ wit: label, none: false }) })) : [],
       j, tell: s.shakeAt === key && !j.ok, shake: shakeCls(key) }; };
 
-    const O = s.ord || ALL, f = shape(O), LAST = f.last, N = O.length, q = O[s.i], n = s.i + 1, opts = q <= 17 ? AGREE : q <= 22 ? OFTEN : WAIT;
+    const O = s.ord || ALL, f = shape(O), LAST = f.last, N = O.length, q = O[s.i], n = s.i + 1, opts = q <= AG ? AGREE : q <= OF ? OFTEN : WAIT;
     const step = s.step, anim = (p) => p + (s.flip % 2 ? 'a' : 'b');
     const gate = (key, good, mate, done) => { const j = judge(s[key], good, mate), max = mate ? 3 : 4; return j.ok ? done() : nudge(key); };
     const move = (to) => set({ reading: '', sub: 0, shakeAt: '', step: to, flip: s.flip + 1, sDir: to > step ? 'f' : 'b' });
@@ -321,7 +329,7 @@ export default class Employee extends React.Component {
       email: s.email, setEmail: type('email'), pass: s.pass, setPass: type('pass'),
       login: () => this.send('login', () => this.props.demo && this.goto('style', 'sf', { picked: false })), loginLabel: s.busy === 'login' ? 'Đang đăng nhập' : 'Đăng nhập',
       allow: () => { this.goto('home', 'sf'); this.say('Thông báo sẽ có ở phiên bản sau.'); },
-      rules: [{ a: 'Khảo sát tháng', b: 'Ẩn danh. Kết quả chỉ tổng hợp cho cả Phòng, không tách theo nhóm.' }, { a: 'Tự đánh giá', b: 'Quản trị viên và người được nhờ xác nhận xem được, kèm tên bạn. Buổi họp nhóm chỉ xem bản tổng hợp, không kèm tên.' }, { a: 'Nhận xét đồng nghiệp', b: 'Người được nhận xét và quản trị viên xem được nội dung. Không hiện tên người viết.' }, { a: 'Đánh giá hiệu suất', b: 'Trưởng phòng chấm mỗi tháng theo thang 1 đến 5. Bạn xem được điểm của mình khi tháng kết thúc. Đồng nghiệp không xem được.' }, { a: 'Bình chọn', b: 'Quản trị viên xem được người bầu, người được bầu và lý do. Đồng nghiệp không xem được phiếu của bạn.' }, { a: 'Yêu cầu viết lại', b: 'Quản trị viên trả lại nội dung không rõ việc, thiếu minh chứng hoặc nhận xét về tính cách.' }],
+      rules: [{ a: 'Khảo sát tháng', b: 'Gắn tên bạn. Quản trị viên xem được điểm từng nhóm câu hỏi của bạn. Đồng nghiệp chỉ xem kết quả gộp cả Phòng, từ 5 phiếu trở lên.' }, { a: 'Đề xuất cải tiến', b: 'Quản trị viên xem được tên người gửi. Đồng nghiệp xem được tên hay không do quản trị viên cài đặt.' }, { a: 'Tự đánh giá', b: 'Quản trị viên và người được nhờ xác nhận xem được, kèm tên bạn. Buổi họp nhóm chỉ xem bản tổng hợp, không kèm tên.' }, { a: 'Nhận xét đồng nghiệp', b: 'Người được nhận xét và quản trị viên xem được nội dung. Không hiện tên người viết.' }, { a: 'Đánh giá hiệu suất', b: 'Trưởng phòng chấm mỗi tháng theo thang 1 đến 5. Bạn xem được điểm của mình khi tháng kết thúc. Đồng nghiệp không xem được.' }, { a: 'Bình chọn', b: 'Quản trị viên xem được người bầu, người được bầu và lý do. Đồng nghiệp không xem được phiếu của bạn.' }, { a: 'Yêu cầu viết lại', b: 'Quản trị viên trả lại nội dung không rõ việc, thiếu minh chứng hoặc nhận xét về tính cách.' }],
 
       asking: s.kept === null, answered: s.kept !== null,
       kept: (cycleOpen && HAS_PROMISE ? list('kept', ['Đã làm', 'Một phần', 'Chưa làm']) : []).map((x) => ({ ...x, mark: x.on ? 'inset 0 -2px 0 #0E1230' : 'none', tone: s.kept === null || x.on ? '#0E1230' : GREY, cbg: x.on ? '#FFD447' : '#FFFFFF' })), unkeep: () => set({ kept: null, why: null }),
@@ -339,18 +347,18 @@ export default class Employee extends React.Component {
 
       surveyOpen: !s.surveyDone, surveyDone: s.surveyDone, startSurvey: () => { this.t0 = Date.now(); this.goto('question', 'sf', { i: 0, ans: {}, ms: {}, fix: [], strikes: 0, ord: deal(FORM) }); },
       qNum: n, qTotal: N, qLabel: 'Câu ' + n + ' trên ' + N, qBar: 'scaleX(' + n / N + ')', qAnim: s.qDir ? anim(s.qDir) : '',
-      qLead: q === 24 ? 'Câu cuối' : s.fix.length ? 'Đọc lại câu này' : 'Trong tháng vừa qua', qText: Q[q] || '', qScale: q <= 22, qPick: q === 23, qOpen: q === 24,
-      qOpts: v.question && (q <= 23 ? opts : []).map((label, k) => ({ label, ...paint(s.ans[s.i] === k), w: (isC ? 80 + k * 5 : 68 + k * 8) + '%', pick: () => {
+      qLead: q === OPEN ? 'Câu cuối' : s.fix.length ? 'Đọc lại câu này' : 'Trong tháng vừa qua', qText: Q[q] || '', qScale: q <= OF, qPick: q === PICK, qOpen: q === OPEN,
+      qOpts: v.question && (q <= PICK ? opts : []).map((label, k) => ({ label, ...paint(s.ans[s.i] === k), w: (isC ? 80 + k * 5 : 68 + k * 8) + '%', pick: () => {
         if (this.hold) return; this.hold = true; const ans = { ...s.ans, [s.i]: k }, ms = { ...s.ms, [s.i]: s.fix.length ? 9999 : Date.now() - (this.t0 || 0) }; set({ ans });
         this.later(() => { this.hold = false; this.t0 = Date.now(); step2(ans, ms, s.fix); }, 240); } })),
       dots: shown.map((k, x) => ({ x: (7 + x * 86 / Math.max(1, shown.length - 1)) + '%', y: (74 - s.ans[k] * 14) + '%' })),
       caughtHead: { run: 'Bạn chọn cùng một mức cho 9 câu liên tiếp', loop: 'Câu trả lời đang lặp theo một mẫu', fast: 'Bạn trả lời nhanh hơn tốc độ đọc', check: 'Câu ' + (f.check + 1) + ' chưa được trả lời đúng', pair: 'Hai câu trả lời mâu thuẫn nhau' }[c.why] || '',
-      caughtBody: { run: 'Bộ câu hỏi có cả câu thuận và câu nghịch, nên khi đọc kỹ hiếm khi ra cùng một mức.', loop: 'Các điểm phía trên lên xuống đều theo một mẫu. Hãy đọc lại và trả lời theo thực tế công việc.', fast: 'Trung bình dưới 2 giây mỗi câu. Hãy đọc lại và trả lời theo thực tế công việc.', check: 'Câu đó yêu cầu chọn "Đồng ý". Trả lời lại ' + (c.fix || []).length + ' câu xung quanh để tiếp tục.', pair: 'Câu ' + ((c.fix || [0])[0] + 1) + ' và câu ' + ((c.fix || [0, 0])[1] + 1) + ' hỏi cùng một nội dung theo hai chiều ngược nhau. Đọc lại hai câu này để tiếp tục.' }[c.why] || '',
+      caughtBody: { run: 'Bộ câu hỏi có cả câu thuận và câu nghịch, nên khi đọc kỹ hiếm khi ra cùng một mức.', loop: 'Các điểm phía trên lên xuống đều theo một mẫu. Hãy đọc lại và trả lời theo thực tế công việc.', fast: 'Trung bình dưới 2 giây mỗi câu. Hãy đọc lại và trả lời theo thực tế công việc.', check: 'Câu đó yêu cầu chọn "Đồng ý". Trả lời lại ' + (c.fix || []).length + ' câu xung quanh để tiếp tục.', pair: 'Câu ' + ((c.fix || [0])[0] + 1) + ' và câu ' + ((c.fix || [0, 0])[1] + 1) + ' hỏi cùng một nội dung nhưng câu trả lời cách nhau xa. Đọc lại hai câu này để tiếp tục.' }[c.why] || '',
       showDots: !c.fix, clash: (c.why === 'pair' ? c.fix : c.why === 'check' ? [f.check] : []).map((k) => ({ no: 'Câu ' + (k + 1), text: Q[O[k]], pick: AGREE[s.ans[k]] || '' })),
       redo, redoLabel: c.fix ? 'Đọc lại ' + c.fix.length + ' câu' : 'Làm lại từ câu ' + ((c.from || 0) + 1),
       wish: s.wish, setWish: type('wish'), wishOn: s.wishOn, wishBg: s.wishOn ? NAVY : 'var(--card)', flipWish: () => set({ wishOn: !s.wishOn }),
       sendLabel: s.busy === 'survey' ? 'Đang nộp' : 'Nộp khảo sát', sendSurvey: () => this.send('survey', () => this.goto('survey', 'sf', { surveyDone: true })),
-      scores: v.results && (SCORES || [['Tính đa dạng của công việc', 3.5], ['Mức độ tự chủ', 3.7], ['Hỗ trợ và ý nghĩa công việc', 3.6], ['Khối lượng công việc', 3.2], ['Mục tiêu và phản hồi', 2.8]]).map(([label, x]) => ({ label, text: String(x).replace('.', ','), width: (x / 5 * 100) + '%', bg: x < 3 ? 'var(--amb)' : NAVY, w: x < 3 ? 600 : 400 })),
+      scores: v.results && (SCORES || [['Tính đa dạng của công việc', 3.5], ['Mức độ tự chủ', 3.7], ['Hỗ trợ từ cấp trên và đồng nghiệp', 3.6], ['Khối lượng công việc', 3.2], ['Phản hồi về kết quả làm việc', 2.8]]).map(([label, x]) => ({ label, text: String(x).replace('.', ','), width: (x / 5 * 100) + '%', bg: x < 3 ? 'var(--amb)' : NAVY, w: x < 3 ? 600 : 400 })),
 
       selfTodo: cycleOpen && !s.selfDone, selfDone: cycleOpen && s.selfDone, peerHint: !cycleOpen ? 'Kỳ chưa mở' : !MATES.length ? 'Nhóm chưa có ai' : s.selfDone ? 'Mỗi người một ưu điểm và một hạn chế, nêu việc cụ thể.' : 'Hoàn thành tự đánh giá trước, sau đó chọn từng người để nhận xét.',
       mates: v.hub && cycleOpen && MATES.map((name) => { const st = s.mates[name]; return { name, initial: name[0], bg: st ? OK : SOFT, fg: st ? GREEN : NAVY, tone: st === 'Đã gửi' ? GREEN : s.selfDone && !st ? NAVY : GREY, note: st || (s.selfDone ? 'Nhận xét' : 'Chưa mở'),
@@ -373,7 +381,7 @@ export default class Employee extends React.Component {
       kTabs: ['Tất cả', 'Đang xử lý', 'Đã xử lý'].map((label, k) => { const on = s.kTab === k; return { label, on, weight: on ? 700 : 500, fg: on ? NAVY : GREY, line: on ? 'inset 0 -4px 0 ' + NAVY : 'none', pick: () => set({ kTab: k }) }; }),
       ideas: v.kaizen ? allIdeas.filter(keep).map(look) : [], kv: v.kview && look(allIdeas.find((x) => x.id === s.kid) || IDEAS[0] || { id: '', title: '', st: 0, note: '', n: 0, why: '', gain: '', reply: '' }),
       problem: s.problem, setProblem: type('problem'), idea: s.idea, setIdea: (e) => set({ idea: e.target.value, ideaMissing: false }), gains: list('gain', ['Nhanh hơn', 'Ít sai sót', 'Tiết kiệm chi phí', 'Bớt căng thẳng']),
-      anon: s.anon, anonBg: s.anon ? NAVY : 'var(--card)', flipAnon: () => set({ anon: !s.anon }), ideaMissing: s.ideaMissing, kShake: shakeCls('idea'), ideaLabel: s.busy === 'idea' ? 'Đang gửi' : 'Gửi đề xuất',
+      ideaMissing: s.ideaMissing, kShake: shakeCls('idea'), ideaLabel: s.busy === 'idea' ? 'Đang gửi' : 'Gửi đề xuất',
       sendIdea: () => { if (!s.idea.trim()) { set({ ideaMissing: true, shake: s.shake + 1, shakeAt: 'idea' }); return; }
         this.send('idea', () => { this.goto('kaizen', 'sb', { kTab: 0, idea: '', problem: '', gain: null, mine: [{ id: 'm' + s.mine.length, title: s.idea.trim(), st: 0, note: 'còn 7 ngày để phản hồi', n: 0, why: s.problem.trim() || 'Chưa ghi', gain: ['Nhanh hơn', 'Ít sai sót', 'Tiết kiệm chi phí', 'Bớt căng thẳng'][s.gain] || 'Chưa chọn', reply: 'Chưa phản hồi. Hạn phản hồi là 7 ngày kể từ hôm nay.' }, ...s.mine] }); this.say('Đã gửi đề xuất.'); }); },
 

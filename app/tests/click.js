@@ -62,7 +62,7 @@ export default async function run(style = '') {
   await hit('Nhận xét bạn nhận được', 350); await hit('Quay lại', 350);
   ok('giữ vị trí cuộn nhóm', Math.abs(el.querySelector('main').scrollTop - top) < 2);
   await hit('Khảo sát', 300); await hit('Bắt đầu khảo sát', 300); for (let i = 0; i < 9 && !has('Làm lại') && !has('Đọc lại'); i++) await hit('Đồng ý', 350); ok('bắt bấm bừa', has('Làm lại từ') || has('Đọc lại'));
-  await hit('Làm lại', 300); await hit('Câu trước', 300);
+  await hit('Làm lại', 300); while (find('Câu trước')) await hit('Câu trước', 300);
   await hit('Cải tiến', 300); await hit('Đề xuất', 300); await fill('kd', 'Gửi lịch lô về mỗi sáng'); await hit('Gửi đề xuất', 80);
   ok('chặn gửi đề xuất lặp', find('Đang gửi')?.disabled);
   await S(820); ok('gửi đề xuất', has('Gửi lịch lô về'));
@@ -95,7 +95,7 @@ export async function admin() {
     ok('giữ vị trí cuộn phiếu', Math.abs(el.querySelector('main').scrollTop - top) < 2);
     await hit('Cần xem'); await hit('Hạn chế');
   } ok('đọc phiếu', has('Xác nhận') && !has('PO0000')); await hit('Trả lại'); ok('đòi lý do', has('Chọn lý do')); await hit('Nhận xét về tính cách'); await hit('Trả lại'); ok('trả phiếu', has('Đã trả lại'));
-  await hit('Kết quả'); ok('kết quả', has('Mục tiêu và phản hồi') && has('Kế toán'));
+  await hit('Kết quả'); ok('kết quả', has('Phản hồi về kết quả làm việc') && has('Kế toán'));
   await hit(phone ? 'Cải tiến' : 'Đề xuất cải tiến'); if (phone) await hit('Có mẫu email'); await hit('Thử nghiệm'); await fill('tl', ''); await hit('Gửi phản hồi'); ok('đòi viết trả lời', has('Nhập nội dung phản hồi')); await fill('tl', 'Trang làm mẫu, xong 20/12'); await hit('Gửi phản hồi'); ok('trả lời đề xuất', has('Đã gửi phản hồi'));
   await more('Chia nhóm'); await hit('Linh'); ok('sửa tên và quyền', has('Tên hiển thị') && has('Bỏ quyền quản trị')); await hit('Chuyển vào'); ok('chuyển nhóm', has('Đã chuyển Linh')); await fill('nhommoi', 'Thử'); await hit('Thêm nhóm'); ok('thêm nhóm', has('Đã thêm nhóm'));
   if (phone) await hit('Quay lại'); await hit('Kỳ đánh giá và lịch'); ok('kỳ và lịch', has('Đánh giá kỳ 2'));

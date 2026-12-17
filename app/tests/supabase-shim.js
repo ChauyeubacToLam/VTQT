@@ -15,7 +15,7 @@ export function createClient() {
     };
     return b;
   };
-  const TABLE = ['idea_board', 'group_digest', 'admin_progress'];            // hàm trả nhiều cột
+  const TABLE = ['idea_board', 'group_digest', 'admin_progress', 'admin_survey_people'];            // hàm trả nhiều cột
   return {
     from,
     rpc: async (fn, args = {}) => {

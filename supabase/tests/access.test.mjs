@@ -23,7 +23,7 @@ before(async () => {
   ky = (await db.query('insert into cycles (starts_on, ends_on) values (today() - 5, today() + 5) returning id')).rows[0].id;
   ks = (await db.query("insert into surveys (month, closes_on, results_on) values (date_trunc('month', today())::date, today() + 1, today() + 2) returning id")).rows[0].id;
   form = (await db.query('select items from surveys where id = $1', [ks])).rows[0].items;
-  for (const n of ['linh', 'ha', 'dung', 'mai', 'an', 'sep']) await as(n, "select agree('v1')");     // quan chưa đồng ý
+  for (const n of ['linh', 'ha', 'dung', 'mai', 'an', 'sep']) await as(n, "select agree('v2')");     // quan chưa đồng ý
 });
 async function as(who, sql, args = []) {
   return db.transaction(async (tx) => {
@@ -109,13 +109,14 @@ test('admin trả lại, người viết sửa được dù kỳ đã đóng', a
   assert.deepEqual([+nk.people, +nk.self_done, +nk.peer_done, +nk.peer_total, nk.missing.length], [5, 1, 1, 20, 4]);
 });
 let form = [];
-const phieu = (x = 3) => { const a = Array(23).fill(null); form.forEach((i) => { a[i - 1] = x; }); a[10] = 4; return a; };
-test('khảo sát: nộp một lần, không gắn tên, đủ 5 phiếu và tới ngày mới mở', async () => {
+const phieu = (x = 3) => { const a = Array(29).fill(null); form.forEach((i) => { a[i - 1] = x; }); a[10] = 4; return a; };
+test('khảo sát: nộp một lần, gắn tên, đủ 5 phiếu và tới ngày mới mở; admin xem điểm từng người', async () => {
   await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, phieu(4), 'Kho']), /trả lời bừa/);
   const sai = phieu(); sai[10] = 2; await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, sai, 'Kho']), /trả lời bừa/);
   await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, [4, 4], 'Kho']), /thiếu câu/);
-  assert.equal(form.length, 15, 'phiếu tháng: 11 câu cố định + 4 câu xoay vòng');
-  await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, Array.from({ length: 23 }, (_, k) => (k === 10 ? 4 : 1 + (k % 5))), 'Kho']), /thiếu câu/);
+  assert.ok(form.length === 22 || form.length === 29, 'phiếu tháng: 22 câu, thêm 7 câu Edmondson tháng 3, 6, 9, 12');
+  const thieu = phieu(); thieu[form[0] - 1] = null; await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, thieu, 'Kho']), /thiếu câu/);
+  if (form.length < 29) await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, Array.from({ length: 29 }, (_, k) => (k === 10 ? 4 : 1 + (k % 5))), 'Kho']), /thiếu câu/);
   for (const n of ['linh', 'ha', 'dung', 'mai']) await as(n, 'select submit_survey($1,$2,$3,$4,$5)', [ks, phieu(), 'Kế toán', 'Bớt ký tay', n === 'ha']);
   await no(as('linh', 'select submit_survey($1,$2,$3)', [ks, phieu(), 'Kho']), /duplicate key/);
   for (const n of ['linh', 'sep']) await no(as(n, 'select * from survey_answers'), /permission denied/);
@@ -127,12 +128,16 @@ test('khảo sát: nộp một lần, không gắn tên, đủ 5 phiếu và t�
   await db.query('insert into survey_answers (survey_id, scores, waiting) values ($1,$2,$3)', [ks, phieu(5), 'Kho']);
   const x = await r(); assert.equal(x.answered, 5); assert.equal(x.dims.S, 3.4); assert.equal(x.dims.T, 2.6, 'câu ngược phải đảo điểm');
   assert.deepEqual([x.split.S, x.split.T], [[0, 1], [1, 0]]);
+  const ng = await as('sep', 'select * from admin_survey_people($1) order by a', [ks]); assert.equal(ng.length, 4, 'phiếu không gắn tên không hiện');
+  assert.deepEqual([+ng[0].a, +ng[0].t], [3, 3]); await no(as('linh', 'select * from admin_survey_people($1)', [ks]), /Chỉ admin/);
   assert.deepEqual(x.waiting, { 'Kế toán': 4, Kho: 1 }); assert.equal(x.wishes.length, 3);
 });
-test('Kaizen: ý từ khảo sát và ý ẩn danh không có tên, từ chối phải có lý do', async () => {
-  await as('linh', "select send_idea('Gộp danh mục hồ sơ', null, null, true)"); await as('linh', "select send_idea('Báo lô về mỗi sáng')");
-  const b = await as('an', 'select * from idea_board()'); assert.equal(b.length, 3);
-  assert.deepEqual(b.filter((i) => i.author).map((i) => i.author), ['linh']);
+test('Kaizen: admin luôn thấy tên người gửi, nhân viên thấy khi admin bật; từ chối phải có lý do', async () => {
+  await as('linh', "select send_idea('Gộp danh mục hồ sơ')"); await as('linh', "select send_idea('Báo lô về mỗi sáng')");
+  let b = await as('an', 'select * from idea_board()'); assert.equal(b.length, 3); assert.equal(b.filter((i) => i.author).length, 0);
+  assert.deepEqual((await as('sep', 'select author from idea_board()')).map((i) => i.author).sort(), ['ha', 'linh', 'linh']);
+  await no(as('linh', 'select admin_idea_names(true)'), /Chỉ admin/); await as('sep', 'select admin_idea_names(true)');
+  b = await as('an', 'select * from idea_board()'); assert.equal(b.filter((i) => i.author).length, 3); await as('sep', 'select admin_idea_names(false)');
   await no(as('sep', 'select * from ideas'), /permission denied/);
   await as('an', 'insert into idea_votes (idea_id) values ($1)', [b[0].id]);
   await no(as('an', 'insert into idea_votes values ($1,$2)', [b[0].id, U.linh]), /row-level security/);

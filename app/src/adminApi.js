@@ -5,6 +5,7 @@ const day = 864e5, p2 = (n) => String(n).padStart(2, '0'), num = (x) => String(x
 const move = (d, m) => (d = Math.round(d * 10) / 10, Math.abs(d) < 0.5) ? 'chưa đổi so với tháng ' + m : (d > 0 ? 'tăng ' : 'giảm ') + num(Math.abs(d).toFixed(1)) + ' so với tháng ' + m;
 const at = (t) => { const d = new Date(t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ', ' + d.getHours() + ':' + p2(d.getMinutes()); };
 export const NONE = 'Chưa vào nhóm';
+const SHORT = { 'Tính đa dạng của công việc': 'Đa dạng', 'Mức độ tự chủ': 'Tự chủ', 'Hỗ trợ từ cấp trên và đồng nghiệp': 'Hỗ trợ', 'Khối lượng công việc': 'Khối lượng', 'Phản hồi về kết quả làm việc': 'Phản hồi' };
 
 export async function loadAdmin() {
   const today = await rpc('today');
@@ -12,6 +13,7 @@ export async function loadAdmin() {
   const cur = cycles[0], sv = surveys[0], done = surveys.filter((s) => s.results_on <= today), ids = cycles.map((c) => c.id);
   const [prog, meets, entries, rec, res, old, old2] = await Promise.all([cur ? rpc('admin_progress', { p_cycle: cur.id }) : [], sb.from('meetings').select('*').in('cycle_id', ids).then(ok), sb.from('entries').select('*').in('cycle_id', ids).order('happened_on', { ascending: false }).then(ok),
     sv ? sb.from('survey_receipts').select('person_id').eq('survey_id', sv.id).then(ok) : [], done[0] ? rpc('survey_results', { p_survey: done[0].id }) : { ready: false }, done[1] ? rpc('survey_results', { p_survey: done[1].id }) : { ready: false }, done[2] ? rpc('survey_results', { p_survey: done[2].id }) : { ready: false }]);
+  const ppl = done[0] ? await rpc('admin_survey_people', { p_survey: done[0].id }) : [];
   const mon = today.slice(0, 8) + '01', prevMon = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 2, 1)).toISOString().slice(0, 10);
   const uid = (await sb.auth.getSession()).data.session?.user.id;
   const [kud, awards, cfg, rates] = (await Promise.all([sb.from('kudos').select('*').gte('month', prevMon).order('week'), sb.from('kudos_awards').select('*').gte('month', prevMon), sb.from('settings').select('*'), sb.from('ratings').select('*').gte('month', prevMon)])).map(ok);
@@ -58,6 +60,10 @@ export async function loadAdmin() {
         // cần chú ý: dưới mốc trung lập 3, giảm từ 0,3 so với tháng trước, hoặc từ 30% người không đồng ý
         flag: res.dims[k] < 3 || (old.ready && res.dims[k] - old.dims[k] <= -0.3) || res.split[k][0] / res.answered >= 0.3, prev: old.ready ? move(res.dims[k] - old.dims[k], +done[1].month.slice(5, 7)) : '', pct: res.dims[k] * 20 + '%',
         split: res.split[k][1] + ' đồng ý, ' + res.split[k][0] + ' không đồng ý' + (old.ready && old2.ready ? '. Trung bình 3 tháng ' + num(((res.dims[k] + old.dims[k] + old2.dims[k]) / 3).toFixed(1)) : '') })) : [],
+      // Điểm 5 nhóm của từng người theo thứ tự DIMS, dưới 3 là thấp.
+      pplHead: ppl.length ? 'Điểm từng người, khảo sát tháng ' + +done[0].month.slice(5, 7) : '', pplCols: DIMS.map(([l]) => SHORT[l]),
+      ppl: ppl.filter((x) => by[x.person_id]).map((x) => ({ name: name[x.person_id], grp: gname[by[x.person_id].group_id] || NONE, cells: DIMS.map(([, k]) => { const v = +x[k.toLowerCase()]; return { x: num(v.toFixed(1)), low: v < 3 }; }) }))
+        .sort((a, b) => a.grp.localeCompare(b.grp) || a.name.localeCompare(b.name)), ideaNames: !!cfg[0]?.idea_names,
       wait: res.ready ? Object.entries(res.waiting).sort((a, b) => b[1] - a[1]).map(([l, k]) => ({ l, n: k, pct: k / top * 100 + '%' })) : [],
       month, days: Array.from({ length: n }, (_, k) => k + 1), opens: sv ? 'Công bố kết quả ' + dm(sv.results_on) : '', meets: meetDays.map((d) => ({ l: 'Họp nhóm ' + d + '/' + m, col: d + ' / ' + Math.min(n + 1, d + 6) })),
       list: [['1 tới 15', 'Đánh giá kỳ 1'], ['1 tới 20', 'Khảo sát tháng'], ['16 tới ' + n, 'Đánh giá kỳ 2'], ['22', 'Công bố kết quả khảo sát']],
@@ -75,5 +81,6 @@ export const adm = {
   rate: (mk, who, score, note) => rpc('admin_rate', { p_person: X.people[who].id, p_month: mk, p_score: score, p_note: note || null }),
   award: (mk, who) => rpc('admin_pick_award', { p_month: mk, p_person: who ? X.people[who].id : null }),
   weight: (w) => rpc('admin_star_weight', { p_weight: w }),
+  names: (on) => rpc('admin_idea_names', { p_on: on }),
   meet: (group, t) => rpc('admin_save_meeting', { p_cycle: X.cur.id, p_group: X.groups.find((g) => g.name === group).id, p_at: new Date(t).toISOString() }),
 };

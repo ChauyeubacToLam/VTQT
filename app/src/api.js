@@ -6,7 +6,7 @@ export const dm = (d) => d.slice(8) + '/' + d.slice(5, 7), day = (d) => +d.slice
 export const span = (c) => day(c.starts_on) + ' tới ' + dm(c.ends_on);
 const STYLE = { calm: 'A', open: 'B', fun: 'C' }, TO_STYLE = { A: 'calm', B: 'open', C: 'fun' }, OUT = { done: 0, part: 1, no: 2 };
 export const RATE = ['Chưa đạt yêu cầu', 'Cần cải thiện', 'Đạt yêu cầu', 'Tốt', 'Xuất sắc'];
-export const DIMS = [['Tính đa dạng của công việc', 'S'], ['Mức độ tự chủ', 'A'], ['Hỗ trợ và ý nghĩa công việc', 'R'], ['Khối lượng công việc', 'T'], ['Mục tiêu và phản hồi', 'M']];
+export const DIMS = [['Tính đa dạng của công việc', 'S'], ['Mức độ tự chủ', 'A'], ['Hỗ trợ từ cấp trên và đồng nghiệp', 'R'], ['Khối lượng công việc', 'T'], ['Phản hồi về kết quả làm việc', 'M']];
 // Gợi ý cho admin theo từng nhóm điểm, chỉ nêu hướng chung từ nghiên cứu, không giao việc cụ thể.
 export const TIPS = {
  "Tính đa dạng của công việc": {
@@ -37,7 +37,7 @@ export const TIPS = {
    "Tránh coi tự chủ là yếu tố phụ, vì tự chủ là một trong những đặc điểm công việc gắn chặt nhất với sự hài lòng và gắn bó (Humphrey, Nahrgang và Morgeson, 2007)."
   ]
  },
- "Hỗ trợ và ý nghĩa công việc": {
+ "Hỗ trợ từ cấp trên và đồng nghiệp": {
   "theory": "Mô hình yêu cầu và nguồn lực công việc (Bakker và Demerouti, 2007) xem sự hỗ trợ của đồng nghiệp và cấp trên là nguồn lực giúp giảm tác động của áp lực. Theo Karasek và Theorell (1990), thiếu hỗ trợ khiến áp lực công việc nặng nề hơn. Grant (2008) cho thấy người làm thấy rõ việc của mình giúp ích cho ai thì bền bỉ và làm tốt hơn, phù hợp với yếu tố tầm quan trọng của công việc trong mô hình của Hackman và Oldham (1976).",
   "do": [
    "Tăng nguồn lực xã hội, tức hỗ trợ từ đồng nghiệp và cấp trên, để giảm tác động của áp lực (Bakker và Demerouti, 2007).",
@@ -63,7 +63,7 @@ export const TIPS = {
    "Tránh để vai trò mơ hồ hoặc mâu thuẫn, một nguồn căng thẳng độc lập với khối lượng việc (Rizzo, House và Lirtzman, 1970)."
   ]
  },
- "Mục tiêu và phản hồi": {
+ "Phản hồi về kết quả làm việc": {
   "theory": "Theo Locke và Latham (2002), mục tiêu cụ thể đi kèm phản hồi thường xuyên giúp kết quả tốt hơn mục tiêu chung chung kiểu cố gắng hết sức. Hackman và Oldham (1976) cho rằng phản hồi đến từ chính công việc có tác dụng mạnh hơn phản hồi chỉ đến từ cấp trên. Kluger và DeNisi (1996) lưu ý khoảng một phần ba trường hợp phản hồi làm kết quả kém đi, nhất là khi phản hồi nhắm vào con người thay vì vào việc.",
   "do": [
    "Đặt mục tiêu cụ thể và có độ thử thách vừa phải (Locke và Latham, 2002).",
@@ -101,7 +101,7 @@ export async function load() {
   if (!me?.active) return { state: { scr: 'login', toast: 'Tài khoản chưa được quản trị viên kích hoạt.' } };
   const today = await rpc('today');
   const [groups, consents, cycles, proms, selfs, surveys, rec, entries, board, meets, wrote, kudos, awards, cfg, rates] = (await Promise.all([
-    sb.from('groups').select('*'), sb.from('consents').select('*').eq('person_id', uid), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(6),
+    sb.from('groups').select('*'), sb.from('consents').select('*').eq('person_id', uid).eq('version', 'v2'), sb.from('cycles').select('*').lte('starts_on', today).order('starts_on', { ascending: false }).limit(6),
     sb.from('promises').select('*').eq('person_id', uid), sb.from('self_reviews').select('*').eq('person_id', uid), sb.from('surveys').select('*').lte('month', today).order('month', { ascending: false }).limit(3),
     sb.from('survey_receipts').select('*').eq('person_id', uid), sb.from('entries').select('*'), sb.rpc('idea_board'), sb.from('meetings').select('*').eq('group_id', me.group_id || '00000000-0000-0000-0000-000000000000').order('meets_at', { ascending: false }).limit(1), sb.from('entry_authors').select('*'),
     sb.from('kudos').select('*').eq('voter_id', uid), sb.from('kudos_awards').select('*').order('month', { ascending: false }).limit(1), sb.from('settings').select('*'), sb.from('ratings').select('*').eq('person_id', uid).order('month', { ascending: false }).limit(12)])).map(ok);
@@ -133,7 +133,7 @@ export async function load() {
       RATINGS: rates.map((x) => ({ m: 'Tháng ' + +x.month.slice(5, 7) + '/' + x.month.slice(0, 4), text: x.score + ' trên 5, ' + RATE[x.score - 1].toLowerCase(), note: x.note || '' })),
       INBOX: got.map((e) => ({ good: e.is_good, text: e.what, ev: 'Ngày ' + dm(e.happened_on) })), ASKS: asks.map((e) => ({ who: names[e.subject_id], kind: e.is_good ? 'ưu điểm' : 'hạn chế', text: e.what, fact: 'Ngày ' + dm(e.happened_on) })),
       ISSUES: digest.filter((d) => !d.is_good).map((d) => [d.what, '']), PROMISES: proms.filter((p) => p.cycle_id !== cyc?.id).map((p) => ({ text: say(p), state: ['Đã làm', 'Làm một phần', 'Chưa làm'][OUT[p.outcome]] || 'Chờ bạn trả lời', tone: p.outcome === 'done' ? 'var(--good)' : p.outcome === 'no' ? 'var(--bad)' : 'var(--ac)', when: byC[p.cycle_id] ? 'kỳ ' + span(byC[p.cycle_id]) : '' })),
-      IDEAS: board.map((i) => ({ id: i.id, title: i.title, st: ORD[i.status], note: i.status === 'new' || i.status === 'looking' ? 'gửi ngày ' + dm(i.sent_on) : i.reply, n: +i.votes - (i.voted ? 1 : 0), why: i.problem || 'Chưa ghi', gain: i.gain || 'Chưa chọn', reply: i.reply || 'Chưa phản hồi. Hạn phản hồi là 7 ngày kể từ ngày gửi.' })), SCORES: dims, ITEM: item ? +item[0] - 1 : 0,
+      IDEAS: board.map((i) => ({ id: i.id, title: i.title, who: i.author || '', st: ORD[i.status], note: i.status === 'new' || i.status === 'looking' ? 'gửi ngày ' + dm(i.sent_on) : i.reply, n: +i.votes - (i.voted ? 1 : 0), why: i.problem || 'Chưa ghi', gain: i.gain || 'Chưa chọn', reply: i.reply || 'Chưa phản hồi. Hạn phản hồi là 7 ngày kể từ ngày gửi.' })), SCORES: dims, ITEM: item ? +item[0] - 1 : 0,
       L: { cyc: cyc ? span(cyc) : 'chưa mở', left: cyc ? Math.max(0, Math.round((new Date(cyc.ends_on) - new Date(today)) / 864e5)) : 0, end: cyc ? dm(cyc.ends_on) : '', month: sv ? 'Tháng ' + +sv.month.slice(5, 7) + ', mở tới ' + dm(sv.closes_on) : 'Khảo sát đang đóng', svEnd: sv ? dm(sv.closes_on) : 'mở đầu tháng', opens: sv ? dm(sv.results_on) : '', past: past ? 'tháng ' + +past.month.slice(5, 7) : '', prev: prev ? 'Kỳ ' + span(prev) : 'Chưa có kỳ nào', who: me.name, whoGroup: me.name + ', nhóm ' + group, head: resultHead(res), count: res.ready ? res.answered + ' trên ' + res.people + ' người trả lời, gộp cả Phòng. Thang điểm 1 tới 5.' : '', item: item ? 'Câu thấp nhất, ' + String(item[1]).replace('.', ',') + ' điểm' : '', wait: wait.slice(0, 2).join(', rồi tới ') || 'Chưa có dữ liệu', meet: meet ? dm(X.meet.meets_at) + ' lúc ' + p2(meet.getHours()) + ':' + p2(meet.getMinutes()) : 'chưa có lịch', got: got.length + ' nhận xét' },
     },
     state: { scr: consents.length ? 'home' : me.style ? 'consent' : 'style', theme: STYLE[me.style] || 'B', picked: !!me.style, kept: last?.outcome ? OUT[last.outcome] : null, keptAt: last?.outcome ? 'home' : '', selfDone: selfs.some((s) => s.cycle_id === cyc?.id), good, bad, returned: RET.length > 0, iff: now?.if_text || '', then: now?.then_text || '', isAdmin: me.is_admin,
@@ -145,14 +145,14 @@ const ANS = ['yes', 'no', 'unknown'];
 export const act = {
   fix: async (s) => rpc('rewrite_entry', { p_entry: s.redo.id, p: await entry(s.side ? s.pb : s.pg) }),
   login: async (s) => { const { error } = await sb.auth.signInWithPassword({ email: s.email.trim(), password: s.pass }); if (error) throw new Error('Email hoặc mật khẩu chưa đúng.'); },
-  logout: () => sb.auth.signOut(), agree: () => rpc('agree', { p_version: 'v1' }),
+  logout: () => sb.auth.signOut(), agree: () => rpc('agree', { p_version: 'v2' }),
   style: async (t) => ok(await sb.from('people').update({ style: TO_STYLE[t] }).eq('id', X.uid)),
   notify: async (off) => ok(await sb.from('people').update({ notify: { cycle: !off[0], promise: !off[1], feedback: !off[2], idea: !off[3] } }).eq('id', X.uid)),
   self: async (s) => rpc('submit_self', { p_cycle: X.cyc.id, p_good: await entry(s.good), p_bad: await entry(s.bad), p_if: s.iff, p_then: s.then, p_outcome: ['done', 'part', 'no'][s.kept] || null, p_reason: ['Quên', 'Không phát sinh tình huống', 'Phụ thuộc bộ phận khác'][s.why] || null }),
   peer: async (s) => rpc('submit_peer', { p_cycle: X.cyc.id, p_subject: X.id[s.mate], p_good: await entry(s.pg), p_bad: await entry(s.pb) }),
   skip: (s) => rpc('skip_peer', { p_cycle: X.cyc.id, p_subject: X.id[s.mate] }),
-  survey: (s, wait) => { const sc = Array(23).fill(null); s.ord.forEach((q, p) => { if (q < 23) sc[q] = s.ans[p] + 1; }); return rpc('submit_survey', { p_survey: X.sv.id, p_scores: sc, p_waiting: wait[s.ans[s.ord.indexOf(23)]], p_wish: s.wish, p_to_kaizen: s.wishOn }); },
-  idea: (s, gain) => rpc('send_idea', { p_title: s.idea, p_problem: s.problem || null, p_gain: gain || null, p_anonymous: s.anon }),
+  survey: (s, wait) => { const sc = Array(29).fill(null); s.ord.forEach((q, p) => { if (q < 29) sc[q] = s.ans[p] + 1; }); return rpc('submit_survey', { p_survey: X.sv.id, p_scores: sc, p_waiting: wait[s.ans[s.ord.indexOf(29)]], p_wish: s.wish, p_to_kaizen: s.wishOn }); },
+  idea: (s, gain) => rpc('send_idea', { p_title: s.idea, p_problem: s.problem || null, p_gain: gain || null }),
   vote: async (id, on) => ok(on ? await sb.from('idea_votes').insert({ idea_id: id }) : await sb.from('idea_votes').delete().eq('idea_id', id)),
   kudos: (s) => rpc('vote_kudos', { p_nominee: X.id[s.vote.who], p_reason: (s.vote.text || '').trim(), p_star: !!s.vote.star }),
   confirm: (k, o) => rpc('answer_entry', { p_entry: X.asks[k].id, p_answer: ANS[o] }), rate: (k, o) => rpc('answer_entry', { p_entry: X.got[k].id, p_answer: ANS[o] })

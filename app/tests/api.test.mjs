@@ -76,17 +76,17 @@ test('người được nhờ xác nhận; admin trả phiếu; người viết 
 });
 test('khảo sát: 5 phiếu thì có kết quả, câu 24 ghi đúng', async () => {
   const W = ['Planning', 'Log', 'Kho', 'IQC', 'Kế toán', 'ERP', 'Người duyệt', 'Nhà cung cấp', 'Không chờ ai'];
-  me('linh'); const ord = [...(await api.load()).data.FORM.map((x) => x - 1).reverse(), 23, 24], ans = Object.fromEntries(ord.map((q, p) => [p, q === 23 ? 4 : q === 10 ? 3 : (q * 7) % 5]));
+  me('linh'); const ord = [...(await api.load()).data.FORM.map((x) => x - 1).reverse(), 29, 30], ans = Object.fromEntries(ord.map((q, p) => [p, q === 29 ? 4 : q === 10 ? 3 : (q * 7) % 5]));
   for (const n of ['linh', 'ha', 'dung', 'mai', 'quan']) { me(n); await api.load(); await api.act.survey({ ord, ans, wish: n === 'ha' ? 'Planning ghi rõ chuyền nào cần' : '', wishOn: true }, W); }
   me('linh'); assert.equal((await api.load()).state.surveyDone, true);
   await db.query('update surveys set closes_on = today() - 1, results_on = today()');
-  me('sep'); const a = await adm.loadAdmin(); assert.equal(a.H.dims.length, 5); assert.deepEqual([a.H.wait[0].l, a.H.wait[0].n], ['Kế toán', 5]); assert.equal((await api.load()).data.SCORES.length, 5);
+  me('sep'); const a = await adm.loadAdmin(); assert.equal(a.H.dims.length, 5); assert.deepEqual([a.H.wait[0].l, a.H.wait[0].n], ['Kế toán', 5]); assert.equal((await api.load()).data.SCORES.length, 5); assert.equal(a.H.ppl.length, 5); assert.equal(a.H.ppl[0].cells.length, 5);
 });
 test('Kaizen: gửi, bầu, admin trả lời; đổi tên, tắt nhắc việc', async () => {
   const la = (x) => x.title.startsWith('Gửi lịch');
-  me('linh'); await api.load(); await api.act.idea({ idea: 'Gửi lịch lô về mỗi sáng', problem: '', anon: true }, 'Nhanh hơn'); let b = await api.load(); const i = b.data.IDEAS.find(la);
+  me('linh'); await api.load(); await api.act.idea({ idea: 'Gửi lịch lô về mỗi sáng', problem: '' }, 'Nhanh hơn'); let b = await api.load(); const i = b.data.IDEAS.find(la);
   me('ha'); await api.load(); for (const on of [true, false, true]) await api.act.vote(i.id, on); await api.act.notify({ 0: true });
-  me('sep'); let a = await adm.loadAdmin(); const k = a.IDEAS.findIndex(la); assert.match(a.IDEAS[k].who, /^1 người.*không ghi tên/); await adm.adm.idea(k, 1, 'Làm thử tới cuối tháng'); await adm.adm.rename('ha', 'Hà'); a = await adm.loadAdmin();
+  me('sep'); let a = await adm.loadAdmin(); const k = a.IDEAS.findIndex(la); assert.match(a.IDEAS[k].who, /^1 người.*linh\./); await adm.adm.idea(k, 1, 'Làm thử tới cuối tháng'); await adm.adm.rename('ha', 'Hà'); a = await adm.loadAdmin();
   assert.equal(a.IDEAS[k].st, 1); assert.ok(a.TEAM['Nhập khẩu'].includes('Hà')); me('ha'); b = await api.load(); assert.equal(b.state.off[0], true);
 });
 test('bình chọn: bầu, sửa trong tuần, admin thấy tổng, cờ bầu qua lại và chốt', async () => {
